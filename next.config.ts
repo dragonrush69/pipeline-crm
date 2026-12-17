@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   trailingSlash: true, // /contacts/ → contacts/index.html, which GitHub Pages serves
   ...(basePath ? { basePath } : {}),
   images: { unoptimized: true },
+  // Always defined, so a build without it (GitHub Pages) leaves the test sign-in out completely (S-12).
+  env: { NEXT_PUBLIC_ENABLE_TEST_LOGIN: process.env.NEXT_PUBLIC_ENABLE_TEST_LOGIN === "true" ? "true" : "false" },
   poweredByHeader: false,
 };
 
