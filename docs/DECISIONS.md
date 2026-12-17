@@ -20,6 +20,8 @@ Each decision has an ID so later changes can reference it. To change one, add a 
 | D-013 | 2026-12-17 | **Visual style** follows `docs/design/reference-summary-mobile.webp`: light grey page, white rounded cards, large bold headings with a soft subtitle, big-number stat tiles (red for anything overdue), one dark full-width primary button, segmented tabs, and generous spacing. **Desktop and laptop first**, fully usable on a phone. | Agreed |
 | D-014 | 2026-12-17 | **iPad and touch are fully supported**: every feature works by touch, including dragging deals between stages. For drag and drop we'll use the dnd-kit library, which handles touch as well as the mouse. The regression tests run on laptop, iPad (landscape and portrait) and phone, with the iPad and phone runs using the Safari engine. | Agreed |
 | D-015 | 2026-12-17 | **Local development** uses Colima (a free, lightweight Docker runtime) to run Supabase locally. Node.js 22 is installed with Homebrew. | Agreed |
+| D-016 | 2026-12-17 | **GitHub**: the repo is `dragonrush69/pipeline-crm` (private, personal account). It can move to an organisation later with GitHub's "Transfer ownership". | Agreed |
+| D-017 | 2026-12-17 | **Branch protection deferred**: it needs GitHub Pro on a private personal repo. Until then, CI still runs on every push and pull request, but merging with failing checks isn't blocked. **Revisit before go-live** or when a second developer joins. | Agreed |
 
 ## Traceability: how you see the impact of a change
 
@@ -34,7 +36,7 @@ Each decision has an ID so later changes can reference it. To change one, add a 
 
 | # | Question | Owner |
 |---|----------|-------|
-| O-1 | GitHub: personal account or organisation, and who reviews pull requests? | Kirsty |
+| O-1 | ~~GitHub account~~ (decided: D-016). Who reviews pull requests? | Kirsty |
 | O-2 | Supabase and Vercel accounts to be created and shared with the project. | Kirsty |
 | O-3 | Which Google Workspace domain(s) may sign in, if you want a domain allowlist on top of invitations? | Kirsty |
 | O-4 | Will you hold data on California residents? If so, the CCPA applies: right to delete and export, which F-091 covers. | Kirsty |
