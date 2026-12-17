@@ -35,6 +35,7 @@ Each decision has an ID so later changes can reference it. To change one, add a 
 | D-028 | 2026-12-17 | **Times are entered and shown in each user's own time zone**, which their browser reports; US Eastern if unknown. | Agreed |
 | D-029 | 2026-12-17 | **Hosted free on GitHub Pages** (supersedes the hosting part of D-004). The app is built as plain files and runs entirely in the browser, which talks straight to Supabase as the signed-in user. There is no app server, so **all rules and security live in the database** (RLS, constraints, triggers and functions); screen checks are for usability only. Record pages use `?id=` addresses (`/deals/view/?id=…`). Pages needs the repository to be public; it holds no secrets and only made-up seed data. | Agreed |
 | D-030 | 2026-12-17 | **Expected close date with a confidence level** (High / Medium / Low) on every open deal. Each time the date moves later it counts as a push; two or more pushes flag the deal as slipping. | Agreed |
+| D-031 | 2026-12-17 | **Staging has made-up sample data** so the app can be tried out: 8 companies, 14 contacts and leads, 8 deals, tasks and activities, owned by the first admin. Not tagged in names; every sample record's id starts with `dddd`, and `supabase/sample/remove_staging_sample_data.sql` removes it all. Never loaded into production. | Agreed |
 
 ## Traceability: how you see the impact of a change
 
