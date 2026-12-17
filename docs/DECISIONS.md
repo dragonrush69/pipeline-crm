@@ -1,0 +1,41 @@
+# Decision Record — Sales Pipeline & CRM
+
+Each decision has an ID so later changes can reference it. To change one, add a new entry that supersedes it. Don't edit the old one.
+
+| ID | Date | Decision | Status |
+|----|------|----------|--------|
+| D-001 | 2026-12-17 | **Access is role-based**: Admin, Sales Manager, Sales Rep, Viewer. The database enforces it with Row Level Security, not only the UI. | Agreed |
+| D-002 | 2026-12-17 | **Version 1 scope**: Leads, Companies, Contacts, Deals (one pipeline, stages the admin can configure), Activities and Tasks. **Phase 2**: integrations such as email and calendar sync, forecasting, dashboards and custom fields. | Agreed |
+| D-003 | 2026-12-17 | **No data migration**. The system starts empty. | Agreed |
+| D-004 | 2026-12-17 | **Frontend**: Next.js (App Router) and TypeScript, with Tailwind CSS and shadcn/ui components for a clean, accessible, user-friendly interface. Hosted on Vercel. | Proposed (Claude's choice, as delegated) |
+| D-005 | 2026-12-17 | **Sign-in**: Google only, through Supabase Auth. Users get in by invitation, so a Google account on its own isn't enough. | Agreed |
+| D-006 | 2026-12-17 | **Environments**: local, staging and production. Staging and production are separate Supabase projects. Every schema change goes through migration files in Git. | Agreed |
+| D-007 | 2026-12-17 | **Feature log**: `FEATURES.md` in the repo is the source of truth. Every feature has an ID (`F-xxx`) and acceptance criteria. | Agreed |
+| D-008 | 2026-12-17 | **Tests**: Vitest for unit tests, pgTAP for database and security tests, Playwright for end-to-end regression tests. Every test name includes the feature ID it covers, e.g. `[F-020]`. | Agreed |
+| D-009 | 2026-12-17 | **CI**: GitHub Actions runs every test layer on every pull request. The main branch is protected, so nothing merges while a test fails. | Agreed |
+| D-010 | 2026-12-17 | **Hosting region**: United States. Supabase and Vercel both run in a US region. | Agreed |
+| D-011 | 2026-12-17 | **Supabase plan**: Pro for production (backups, no pausing). Free is fine for staging. | Agreed |
+| D-012 | 2026-12-17 | **Security is a first-class requirement**. See `docs/SECURITY.md`. Security controls get their own feature IDs and tests. | Agreed |
+
+| D-013 | 2026-12-17 | **Visual style** follows `docs/design/reference-summary-mobile.webp`: light grey page, white rounded cards, large bold headings with a soft subtitle, big-number stat tiles (red for anything overdue), one dark full-width primary button, segmented tabs, and generous spacing. **Desktop and laptop first**, fully usable on a phone. | Agreed |
+| D-014 | 2026-12-17 | **iPad and touch are fully supported**: every feature works by touch, including dragging deals between stages. For drag and drop we'll use the dnd-kit library, which handles touch as well as the mouse. The regression tests run on laptop, iPad (landscape and portrait) and phone, with the iPad and phone runs using the Safari engine. | Agreed |
+| D-015 | 2026-12-17 | **Local development** uses Colima (a free, lightweight Docker runtime) to run Supabase locally. Node.js 22 is installed with Homebrew. | Agreed |
+
+## Traceability: how you see the impact of a change
+
+1. Every feature in `FEATURES.md` has an ID.
+2. Every test names the feature IDs it covers, e.g. `test("[F-020] rep cannot see another rep's deal", ...)`.
+3. A CI script builds a **feature-to-test report** on every pull request:
+   - which features a failing test belongs to (impact);
+   - which features have no tests (a coverage gap, which fails the build for features marked *Done*).
+4. Pull request descriptions list the feature IDs they touch.
+
+## Still open
+
+| # | Question | Owner |
+|---|----------|-------|
+| O-1 | GitHub: personal account or organisation, and who reviews pull requests? | Kirsty |
+| O-2 | Supabase and Vercel accounts to be created and shared with the project. | Kirsty |
+| O-3 | Which Google Workspace domain(s) may sign in, if you want a domain allowlist on top of invitations? | Kirsty |
+| O-4 | Will you hold data on California residents? If so, the CCPA applies: right to delete and export, which F-091 covers. | Kirsty |
+| O-5 | Teams: should managers see only their own team, or every rep? Version 1 assumes their own team. | Kirsty |

@@ -1,0 +1,45 @@
+# Security Requirements — Sales Pipeline & CRM
+
+The CRM holds personal and commercial data. These controls apply from the start of version 1. Each one names how it is checked.
+
+## 1. Identity & access
+| ID | Control | How it's checked |
+|----|---------|------------------|
+| S-01 | Google sign-in only, with no passwords stored by us. Invitation required (F-001). | E2E test: an uninvited account is refused. |
+| S-02 | Roles are stored in a database table that only admins can change. They are never kept in data the user can edit, such as Supabase `user_metadata`. | pgTAP test: a rep can't update their own role. |
+| S-03 | **Row Level Security is on for every table, and access is denied by default.** A CI check fails if any table in the app's schema has RLS turned off. | CI check plus pgTAP tests for each role on each table. |
+| S-04 | Deactivated users lose access at once (F-093). | pgTAP and E2E tests. |
+| S-05 | Multi-factor authentication is handled by Google. Recommend enforcing 2-step verification in your Google Workspace. | Policy (outside the code). |
+
+## 2. Secrets & keys
+| ID | Control |
+|----|---------|
+| S-10 | The Supabase **service-role key is never sent to the browser**. It's used only in server-side code, and a CI check scans the browser bundle for it. |
+| S-11 | Secrets live in Vercel and GitHub environment secrets, never in the repo. GitHub secret scanning and push protection are on. |
+| S-12 | Staging and production use separate keys and separate Supabase projects. Developers have no production database access by default. |
+
+## 3. Application
+| ID | Control |
+|----|---------|
+| S-20 | All input is validated on the server with schemas (zod). Client-side validation is for usability only. |
+| S-21 | Security headers: Content-Security-Policy, HSTS, X-Frame-Options DENY, Referrer-Policy and Permissions-Policy. Checked by an E2E test. |
+| S-22 | No raw SQL built from user input. Queries go through the Supabase client or parameterised database functions. |
+| S-23 | Errors shown to users never expose internal details or stack traces. |
+| S-24 | Exports are limited to managers and admins and are audited (F-062, F-090). |
+
+## 4. Data protection
+| ID | Control |
+|----|---------|
+| S-30 | Data is hosted in a US region. It's encrypted in transit (TLS) and at rest (Supabase default). |
+| S-31 | Production runs on the Pro plan with daily backups. A restore test happens before go-live and then every quarter. |
+| S-32 | Audit log (F-090), soft delete (F-092) and right-to-delete (F-091). |
+| S-33 | Seed and test data are always made up. Real customer data never goes into local or staging environments. |
+
+## 5. Supply chain & process
+| ID | Control |
+|----|---------|
+| S-40 | The main branch is protected: changes need a pull request, an approving review, and every check passing. Nobody can force-push. |
+| S-41 | Dependabot keeps dependencies up to date. `npm audit` fails CI on high or critical issues. |
+| S-42 | CodeQL code scanning runs on every pull request. |
+| S-43 | The Supabase security advisor (`supabase db lint`) runs in CI. |
+| S-44 | Before go-live: an internal security review against this document, plus an OWASP ZAP baseline scan of staging. |

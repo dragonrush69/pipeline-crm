@@ -1,0 +1,97 @@
+# D-009: every pull request runs every test layer. Branch protection makes these checks required.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, types, unit tests, audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Dependency audit (S-41)
+        run: npm audit --omit=dev --audit-level=high
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: unit-results, path: test-results/unit.json, if-no-files-found: ignore }
+
+  integration:
+    name: Database and end-to-end tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: supabase/setup-cli@v1
+        with: { version: latest }
+      - run: npm ci
+      - name: Start local Supabase (schema + made-up seed data)
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
+      - name: Database security advisor (S-43)
+        run: supabase db lint --level warning --fail-on error
+      - name: Database tests (pgTAP)
+        run: |
+          mkdir -p test-results
+          supabase test db 2>&1 | tee test-results/db.tap
+          test "${PIPESTATUS[0]}" -eq 0
+      - name: Configure app for local Supabase
+        run: |
+          echo "NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321" >> .env.local
+          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(supabase status -o json | jq -r .ANON_KEY)" >> .env.local
+          echo "NEXT_PUBLIC_SITE_URL=http://localhost:3000" >> .env.local
+          echo "ENABLE_TEST_LOGIN=true" >> .env.local
+      - run: npm run build
+      - name: Bundle must not contain server secrets (S-10)
+        run: |
+          if grep -rE "service_role|sb_secret_" .next/static; then
+            echo "::error::A server secret reached the browser bundle"; exit 1
+          fi
+      - run: npx playwright install --with-deps chromium webkit
+      - name: End-to-end tests (laptop, iPad landscape, iPad portrait, phone)
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integration-results
+          path: |
+            test-results/db.tap
+            test-results/e2e.json
+            playwright-report/
+          if-no-files-found: ignore
+
+  traceability:
+    name: Feature traceability
+    needs: [checks, integration]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts }
+      - name: Gather results
+        run: |
+          mkdir -p test-results
+          find artifacts -name 'unit.json' -exec cp {} test-results/ \;
+          find artifacts -name 'db.tap'    -exec cp {} test-results/ \;
+          find artifacts -name 'e2e.json'  -exec cp {} test-results/ \;
+      - name: Which features does this change affect?
+        run: npm run trace
