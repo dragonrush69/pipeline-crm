@@ -18,6 +18,8 @@ supabase start            # local database, with the schema and made-up test dat
 cp .env.example .env.local
 # then set NEXT_PUBLIC_SUPABASE_ANON_KEY to ANON_KEY from `supabase status`
 npm run dev               # http://localhost:3000
+# or test the static build exactly as GitHub Pages serves it:
+npm run build && npm run start
 ```
 
 Locally you can sign in as a seeded test user, e.g. `rep@example.test`, `manager@example.test` or `admin@example.test`. The password is `E2E_TEST_PASSWORD` in `.env.example`. Google sign-in needs a Google OAuth client (see below).
@@ -47,7 +49,7 @@ CI (`.github/workflows/ci.yml`) runs all of these on every pull request and publ
 | | Database | App |
 |---|---|---|
 | Local | `supabase start` | `npm run dev` |
-| Staging | Supabase project (US region, Free plan) | Vercel preview |
-| Production | Supabase project (US region, **Pro** plan) | Vercel production |
+| Staging | Supabase project (US region, Free plan) | GitHub Pages (see docs/PUBLISHING.md) |
+| Production | Supabase project (US region, plan to be decided) | GitHub Pages |
 
 Never set `ENABLE_TEST_LOGIN` in staging or production. The email/password provider must stay **off** in hosted Supabase projects, so only Google sign-in works there.

@@ -69,7 +69,7 @@ export function DuplicateWarning({ duplicates }: { duplicates?: Duplicate[] }) {
         {duplicates.map((d) => (
           <li key={d.id}>
             {d.can_open ? (
-              <Link href={`/contacts/${d.id}`} className="inline-flex min-h-11 items-center font-semibold underline">
+              <Link href={`/contacts/view?id=${d.id}`} className="inline-flex min-h-11 items-center font-semibold underline">
                 {d.full_name}
               </Link>
             ) : (

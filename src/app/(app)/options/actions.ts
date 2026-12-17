@@ -1,8 +1,5 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { action, redirect, revalidatePath } from "@/lib/runtime";
+import { createClient, getCurrentUser } from "@/lib/supabase/client";
 import { friendlyError, optionLabelSchema, salesPersonSchema, formValues, fieldErrors } from "@/lib/domain/records";
 
 // F-070 / F-071. The database only lets admins make these changes; this check just gives a clear answer.
@@ -17,7 +14,7 @@ function back(params: Record<string, string>, anchor: string): never {
   redirect(`/options?${new URLSearchParams(params)}#${anchor}`);
 }
 
-export async function addOption(formData: FormData) {
+async function _addOption(formData: FormData) {
   const supabase = await adminClient();
   const list = String(formData.get("list"));
   const parsed = optionLabelSchema.safeParse(formData.get("label"));
@@ -28,7 +25,7 @@ export async function addOption(formData: FormData) {
   back({ ok: `Added "${parsed.data}".` }, list);
 }
 
-export async function renameOption(formData: FormData) {
+async function _renameOption(formData: FormData) {
   const supabase = await adminClient();
   const id = String(formData.get("id"));
   const list = String(formData.get("list"));
@@ -39,7 +36,7 @@ export async function renameOption(formData: FormData) {
   back({ ok: `Renamed to "${parsed.data}".` }, list);
 }
 
-export async function moveOption(formData: FormData) {
+async function _moveOption(formData: FormData) {
   const supabase = await adminClient();
   const id = String(formData.get("id"));
   const list = String(formData.get("list"));
@@ -59,7 +56,7 @@ export async function moveOption(formData: FormData) {
   back({}, list);
 }
 
-export async function setOptionActive(formData: FormData) {
+async function _setOptionActive(formData: FormData) {
   const supabase = await adminClient();
   const id = String(formData.get("id"));
   const list = String(formData.get("list"));
@@ -69,7 +66,7 @@ export async function setOptionActive(formData: FormData) {
   back({ ok: active ? `"${data.label}" is available again.` : `"${data.label}" is retired. Records that already use it keep it.` }, list);
 }
 
-export async function inviteSalesPerson(formData: FormData) {
+async function _inviteSalesPerson(formData: FormData) {
   const supabase = await adminClient();
   const values = formValues(formData, ["fullName", "email", "role", "teamId"]);
   const parsed = salesPersonSchema.safeParse(values);
@@ -85,14 +82,14 @@ export async function inviteSalesPerson(formData: FormData) {
   back({ ok: `${fullName} is invited. They can sign in with Google using ${email}.` }, "sales-people");
 }
 
-export async function cancelInvitation(formData: FormData) {
+async function _cancelInvitation(formData: FormData) {
   const supabase = await adminClient();
   const { error } = await supabase.from("invitations").delete().eq("id", String(formData.get("id"))).is("accepted_at", null);
   if (error) back({ error: friendlyError(error.message, error.code) }, "sales-people");
   back({ ok: "Invitation cancelled." }, "sales-people");
 }
 
-export async function setUserActive(formData: FormData) {
+async function _setUserActive(formData: FormData) {
   const supabase = await adminClient();
   const active = formData.get("active") === "true";
   const { data, error } = await supabase
@@ -107,7 +104,7 @@ export async function setUserActive(formData: FormData) {
 }
 
 /** F-075: how many days before a lead is Going cold. */
-export async function setGoingColdDays(formData: FormData) {
+async function _setGoingColdDays(formData: FormData) {
   const supabase = await adminClient();
   const days = Number(formData.get("days"));
   if (!Number.isInteger(days) || days < 1 || days > 90) back({ error: "Enter a whole number of days from 1 to 90." }, "going-cold");
@@ -121,7 +118,7 @@ export async function setGoingColdDays(formData: FormData) {
 // F-074: sales steps (stage checklists).
 const STEP_ANCHOR = "sales-steps";
 
-export async function addStep(formData: FormData) {
+async function _addStep(formData: FormData) {
   const supabase = await adminClient();
   const stageId = String(formData.get("stageId"));
   const parsed = optionLabelSchema.safeParse(formData.get("label"));
@@ -132,7 +129,7 @@ export async function addStep(formData: FormData) {
   back({ ok: `Added "${parsed.data}".` }, STEP_ANCHOR);
 }
 
-export async function renameStep(formData: FormData) {
+async function _renameStep(formData: FormData) {
   const supabase = await adminClient();
   const parsed = optionLabelSchema.safeParse(formData.get("label"));
   if (!parsed.success) back({ error: parsed.error.issues[0].message }, STEP_ANCHOR);
@@ -141,7 +138,7 @@ export async function renameStep(formData: FormData) {
   back({ ok: `Renamed to "${parsed.data}". Deals that already ticked it keep the old name.` }, STEP_ANCHOR);
 }
 
-export async function moveStep(formData: FormData) {
+async function _moveStep(formData: FormData) {
   const supabase = await adminClient();
   const id = String(formData.get("id"));
   const direction = formData.get("direction") === "up" ? -1 : 1;
@@ -159,10 +156,24 @@ export async function moveStep(formData: FormData) {
   back({}, STEP_ANCHOR);
 }
 
-export async function setStepActive(formData: FormData) {
+async function _setStepActive(formData: FormData) {
   const supabase = await adminClient();
   const active = formData.get("active") === "true";
   const { data, error } = await supabase.from("sales_steps").update({ is_active: active }).eq("id", String(formData.get("id"))).select("label").single();
   if (error) back({ error: friendlyError(error.message, error.code) }, STEP_ANCHOR);
   back({ ok: active ? `"${data.label}" is back on the checklist.` : `"${data.label}" is retired. Deals that already ticked it keep it.` }, STEP_ANCHOR);
 }
+
+// Browser versions of the save functions (D-029).
+export const addOption = action(_addOption);
+export const renameOption = action(_renameOption);
+export const moveOption = action(_moveOption);
+export const setOptionActive = action(_setOptionActive);
+export const inviteSalesPerson = action(_inviteSalesPerson);
+export const cancelInvitation = action(_cancelInvitation);
+export const setUserActive = action(_setUserActive);
+export const setGoingColdDays = action(_setGoingColdDays);
+export const addStep = action(_addStep);
+export const renameStep = action(_renameStep);
+export const moveStep = action(_moveStep);
+export const setStepActive = action(_setStepActive);

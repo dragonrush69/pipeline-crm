@@ -1,13 +1,13 @@
-import { notFound, redirect } from "next/navigation";
+"use client";
+
+import { clientPage, notFound, redirect } from "@/lib/runtime";
 import { PageHeader } from "@/components/page";
-import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { createClient, getCurrentUser } from "@/lib/supabase/client";
 import { UUID, canChooseSalesContact, canEdit, getSalesPeople } from "@/lib/data";
 import { personName } from "@/lib/domain/records";
-import { DealForm } from "../../deal-form";
+import { DealForm } from "../deal-form";
 
-export const metadata = { title: "Edit deal · Pipeline CRM" };
-
-export default async function EditDealPage({ params }: { params: Promise<{ id: string }> }) {
+async function EditDealPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const user = (await getCurrentUser())!;
@@ -19,7 +19,7 @@ export default async function EditDealPage({ params }: { params: Promise<{ id: s
     .is("deleted_at", null)
     .maybeSingle();
   if (!d) notFound();
-  if (!canEdit(user, d)) redirect(`/deals/${id}`);
+  if (!canEdit(user, d)) redirect(`/deals/view?id=${id}`);
   const [{ data: companies }, { data: contacts }, salesPeople] = await Promise.all([
     supabase.from("companies").select("id, name").is("deleted_at", null).order("name").limit(1000),
     supabase.from("contacts").select("id, first_name, last_name, company_id").is("deleted_at", null).not("company_id", "is", null).order("first_name").limit(2000),
@@ -28,7 +28,7 @@ export default async function EditDealPage({ params }: { params: Promise<{ id: s
   const owner = d.owner as unknown as { full_name: string | null; email: string } | null;
   return (
     <div className="space-y-6">
-      <PageHeader title={`Edit ${d.name}`} back={{ href: `/deals/${id}`, label: d.name }} />
+      <PageHeader title={`Edit ${d.name}`} back={{ href: `/deals/view?id=${id}`, label: d.name }} />
       <DealForm
         deal={{ ...d, value: Number(d.value) }}
         companies={companies ?? []}
@@ -36,8 +36,10 @@ export default async function EditDealPage({ params }: { params: Promise<{ id: s
         salesPeople={salesPeople}
         chooseSalesContact={canChooseSalesContact(user)}
         currentSalesContact={owner?.full_name ?? owner?.email ?? "—"}
-        cancelHref={`/deals/${id}`}
+        cancelHref={`/deals/view?id=${id}`}
       />
     </div>
   );
 }
+
+export default clientPage(EditDealPage, "Edit deal");

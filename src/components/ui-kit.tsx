@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useId } from "react";
 import { useFormStatus } from "react-dom";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -17,7 +18,8 @@ export function Field(props: {
   hint?: string;
   children: (a11y: { id: string; "aria-invalid"?: boolean; "aria-describedby"?: string }) => React.ReactNode;
 }) {
-  const id = `f-${props.name}`;
+  // Unique per field, so two forms on one page (e.g. a sales step task and the next step) never clash.
+  const id = `f-${props.name}-${useId().replace(/[^\w-]/g, "")}`;
   const describedBy = props.error ? `${id}-error` : props.hint ? `${id}-hint` : undefined;
   return (
     <div className="space-y-1.5">

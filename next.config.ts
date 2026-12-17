@@ -1,45 +1,16 @@
 import type { NextConfig } from "next";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-const isDev = process.env.NODE_ENV !== "production";
-
-// S-21: security headers on every response.
-const csp = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.googleusercontent.com",
-  "font-src 'self' data:",
-  `connect-src 'self' ${supabaseUrl} ${supabaseUrl.replace(/^http/, "ws")}`,
-  "frame-ancestors 'none'",
-  "base-uri 'self'",
-  "form-action 'self' https://accounts.google.com " + supabaseUrl,
-].join("; ");
+// D-029: the app is built as plain files for GitHub Pages. There is no server: the browser talks
+// straight to Supabase, and the database's Row Level Security does all the access control.
+// GitHub Pages serves the site under /<repo>/, so the Pages build sets NEXT_PUBLIC_BASE_PATH.
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 const nextConfig: NextConfig = {
+  output: "export",
+  trailingSlash: true, // /contacts/ → contacts/index.html, which GitHub Pages serves
+  ...(basePath ? { basePath } : {}),
+  images: { unoptimized: true },
   poweredByHeader: false,
-  // "Customers" became "Contacts" (D-022).
-  async redirects() {
-    return [
-      { source: "/customers", destination: "/contacts", permanent: true },
-      { source: "/customers/:path*", destination: "/contacts/:path*", permanent: true },
-    ];
-  },
-  async headers() {
-    return [
-      {
-        source: "/(.*)",
-        headers: [
-          { key: "Content-Security-Policy", value: csp },
-          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
-          { key: "X-Frame-Options", value: "DENY" },
-          { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-        ],
-      },
-    ];
-  },
 };
 
 export default nextConfig;

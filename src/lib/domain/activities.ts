@@ -59,5 +59,5 @@ export function suggestNextStep(after: ActivityType | "lead" | "deal", firstName
 /** Where a tracking form may send the user back to (only our own record pages). */
 export function safeReturnTo(path: string | null | undefined): string | null {
   if (!path) return null;
-  return /^\/(contacts|companies|deals)\/[0-9a-f-]{36}$|^\/(tasks|activities)$/i.test(path) ? path : null;
+  return /^\/(contacts|companies|deals)\/view\?id=[0-9a-f-]{36}$|^\/(tasks|activities)$/i.test(path) ? path : null;
 }

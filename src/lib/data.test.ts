@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { canChooseSalesContact, canEdit } from "./data";
-import type { CurrentUser } from "@/lib/supabase/server";
+import type { CurrentUser } from "@/lib/supabase/client";
 
 const user = (role: CurrentUser["role"], id = "me", teamId: string | null = "east"): CurrentUser => ({ id, email: "x@y.z", fullName: null, role, teamId });
 

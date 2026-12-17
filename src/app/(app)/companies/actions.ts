@@ -1,8 +1,5 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { action, redirect, revalidatePath, withParams } from "@/lib/runtime";
+import { createClient } from "@/lib/supabase/client";
 import { companySchema, fieldErrors, formValues, friendlyError } from "@/lib/domain/records";
 import { UUID, type Duplicate } from "@/lib/data";
 
@@ -16,7 +13,7 @@ export interface FormState {
 }
 
 /** F-020 / F-025: create or edit a company. */
-export async function saveCompany(_prev: FormState, formData: FormData): Promise<FormState> {
+async function _saveCompany(_prev: FormState, formData: FormData): Promise<FormState> {
   const values = formValues(formData, ["id", "name", "website", "industry", "sizeId", "address", "notes", "ownerId"]);
   const parsed = companySchema.safeParse(values);
   if (!parsed.success) return { errors: fieldErrors(parsed.error), message: "Please fix the highlighted fields.", values };
@@ -38,19 +35,19 @@ export async function saveCompany(_prev: FormState, formData: FormData): Promise
   if (result.error) return { message: friendlyError(result.error.message, result.error.code), values };
 
   revalidatePath("/companies");
-  redirect(`/companies/${result.data.id}?ok=${c.id ? "saved" : "created"}`);
+  redirect(`/companies/view?id=${result.data.id}&ok=${c.id ? "saved" : "created"}`);
 }
 
 function toCompany(companyId: string, params: Record<string, string> = {}): never {
-  revalidatePath(`/companies/${companyId}`);
+  revalidatePath(`/companies/view?id=${companyId}`);
   revalidatePath("/companies");
   revalidatePath("/contacts");
   const qs = new URLSearchParams(params).toString();
-  redirect(`/companies/${companyId}${qs ? `?${qs}` : ""}#contacts`);
+  redirect(`/companies/view?id=${companyId}${qs ? `&${qs}` : ""}#contacts`);
 }
 
 /** F-023: link a contact. Moving them from another company needs confirming first. */
-export async function linkContact(formData: FormData) {
+async function _linkContact(formData: FormData) {
   const companyId = String(formData.get("companyId"));
   const contactId = String(formData.get("contactId") ?? "");
   if (!UUID.test(companyId)) redirect("/companies");
@@ -68,22 +65,22 @@ export async function linkContact(formData: FormData) {
 }
 
 /** F-023: unlink a contact; the contact record is kept. Clearing the primary is handled by the database (F-024). */
-export async function unlinkContact(formData: FormData) {
+async function _unlinkContact(formData: FormData) {
   const companyId = String(formData.get("companyId"));
   const contactId = String(formData.get("contactId"));
   const supabase = await createClient();
   const { error } = await supabase.from("contacts").update({ company_id: null }).eq("id", contactId).eq("company_id", companyId);
   if (error) toCompany(companyId, { error: friendlyError(error.message, error.code) });
   const returnTo = String(formData.get("returnTo") ?? "");
-  if (returnTo.startsWith("/contacts/")) {
+  if (returnTo.startsWith("/contacts/view?id=")) {
     revalidatePath(returnTo);
-    redirect(`${returnTo}?ok=unlinked`);
+    redirect(withParams(returnTo, "ok=unlinked"));
   }
   toCompany(companyId, { ok: "unlinked" });
 }
 
 /** F-024: choose (or clear) the primary contact. */
-export async function setPrimaryContact(formData: FormData) {
+async function _setPrimaryContact(formData: FormData) {
   const companyId = String(formData.get("companyId"));
   const contactId = String(formData.get("contactId") ?? "");
   const supabase = await createClient();
@@ -94,3 +91,9 @@ export async function setPrimaryContact(formData: FormData) {
   if (error) toCompany(companyId, { error: friendlyError(error.message, error.code) });
   toCompany(companyId, { ok: UUID.test(contactId) ? "primary" : "primary-cleared" });
 }
+
+// Browser versions of the save functions (D-029).
+export const saveCompany = action(_saveCompany);
+export const linkContact = action(_linkContact);
+export const unlinkContact = action(_unlinkContact);
+export const setPrimaryContact = action(_setPrimaryContact);

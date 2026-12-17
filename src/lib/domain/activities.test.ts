@@ -35,11 +35,12 @@ describe("tasks and next steps", () => {
     expect(suggestNextStep("lead", "", "2026-12-17").title).toBe("First contact with them");
   });
   test("[F-040] forms only send people back to our own pages", () => {
-    expect(safeReturnTo("/contacts/60000000-0000-0000-0000-000000000002")).toBe("/contacts/60000000-0000-0000-0000-000000000002");
+    expect(safeReturnTo("/contacts/view?id=60000000-0000-0000-0000-000000000002")).toBe("/contacts/view?id=60000000-0000-0000-0000-000000000002");
     expect(safeReturnTo("/tasks")).toBe("/tasks");
-    expect(safeReturnTo("/deals/70000000-0000-0000-0000-000000000002")).toBe("/deals/70000000-0000-0000-0000-000000000002");
+    expect(safeReturnTo("/deals/view?id=70000000-0000-0000-0000-000000000002")).toBe("/deals/view?id=70000000-0000-0000-0000-000000000002");
     expect(safeReturnTo("https://evil.example")).toBeNull();
     expect(safeReturnTo("//evil.example/contacts/x")).toBeNull();
+    expect(safeReturnTo("/contacts/view?id=60000000-0000-0000-0000-000000000002&next=https://evil.example")).toBeNull();
   });
 });
 

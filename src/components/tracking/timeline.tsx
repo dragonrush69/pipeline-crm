@@ -45,7 +45,7 @@ export function Timeline(props: { activities: ActivityRow[]; events: EventRow[];
                     {a.duration_minutes ? ` · ${a.duration_minutes} min` : ""}
                   </p>
                   {props.showContact && a.contact && (
-                    <Link href={`/contacts/${a.contact.id}`} className="inline-flex min-h-11 items-center text-sm font-medium text-slate-700 underline">
+                    <Link href={`/contacts/view?id=${a.contact.id}`} className="inline-flex min-h-11 items-center text-sm font-medium text-slate-700 underline">
                       {`${a.contact.first_name} ${a.contact.last_name}`.trim()}
                     </Link>
                   )}

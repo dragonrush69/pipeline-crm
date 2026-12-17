@@ -33,6 +33,8 @@ Each decision has an ID so later changes can reference it. To change one, add a 
 | D-026 | 2026-12-17 | **Defaults accepted for**: lead sources and unqualified/loss reasons as admin-managed lists; "Going cold" after 14 days (admin setting); lead statuses fixed for now. | Agreed |
 | D-027 | 2026-12-17 | **Activities belong to the record they're about** (its Sales Contact), not to whoever logged them, so the whole team handling a record sees its history. Who logged it is kept separately. Reassigning a record (F-022) must move its activities too. | Agreed |
 | D-028 | 2026-12-17 | **Times are entered and shown in each user's own time zone**, which their browser reports; US Eastern if unknown. | Agreed |
+| D-029 | 2026-12-17 | **Hosted free on GitHub Pages** (supersedes the hosting part of D-004). The app is built as plain files and runs entirely in the browser, which talks straight to Supabase as the signed-in user. There is no app server, so **all rules and security live in the database** (RLS, constraints, triggers and functions); screen checks are for usability only. Record pages use `?id=` addresses (`/deals/view/?id=…`). Pages needs the repository to be public; it holds no secrets and only made-up seed data. | Agreed |
+| D-030 | 2026-12-17 | **Expected close date with a confidence level** (High / Medium / Low) on every open deal. Each time the date moves later it counts as a push; two or more pushes flag the deal as slipping. | Agreed |
 
 ## Traceability: how you see the impact of a change
 

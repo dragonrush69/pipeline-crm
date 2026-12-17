@@ -1,6 +1,6 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { isTouch, press, signInAs, smallTapTargets } from "./helpers";
+import { isTouch, press, signInAs, smallTapTargets, recordUrl, loaded } from "./helpers";
 
 const tag = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
@@ -15,7 +15,7 @@ async function addLead(page: Page, info: TestInfo, fields: { first: string; emai
   if (fields.newCompany) await page.getByLabel("Or a new company").fill(fields.newCompany);
   await press(page, page.getByRole("button", { name: "Add lead" }), info);
   await expect(page.getByText("Lead added.")).toBeVisible();
-  return page.url().split("?")[0];
+  return recordUrl(page);
 }
 
 test("[F-014] [F-003] the Leads list shows my leads in tabs by status", async ({ page }, info) => {
@@ -143,7 +143,7 @@ test("[F-011] [F-073] a lead moves through its statuses and can be unqualified w
 
 test("[F-011] [F-003] a viewer sees lead status but can't change it", async ({ page }) => {
   await signInAs(page, "viewer");
-  await page.goto("/contacts/60000000-0000-0000-0000-000000000002");
+  await page.goto("/contacts/view/?id=60000000-0000-0000-0000-000000000002");
   const card = page.getByRole("region", { name: "Lead status" });
   await expect(card).toBeVisible();
   await expect(card.getByRole("button")).toHaveCount(0);
@@ -165,7 +165,7 @@ test("[F-015] [F-021] contacts can be filtered by Prospect or Customer", async (
 
 test("[F-015] a rep can't mark a contact as a Customer", async ({ page }) => {
   await signInAs(page, "rep");
-  await page.goto("/contacts/60000000-0000-0000-0000-000000000001");
+  await page.goto("/contacts/view/?id=60000000-0000-0000-0000-000000000001");
   await expect(page.getByRole("heading", { name: "Avery Chen", level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "Mark as Customer" })).toHaveCount(0);
 });
@@ -177,7 +177,7 @@ test("[F-015] an admin marks a lead as a Customer, which takes them off the lead
   await expect(page.getByText("Prospect / Customer updated.")).toBeVisible();
   await expect(page.getByTestId("party-badge").first()).toHaveText("Customer");
   await expect(page.getByRole("region", { name: "Lead status" })).toHaveCount(0);
-  expect(page.url().split("?")[0]).toBe(url);
+  expect(recordUrl(page)).toBe(url);
 });
 
 test("[F-072] [F-073] admins manage lead sources and reasons under Miscellaneous options", async ({ page }) => {
@@ -192,23 +192,24 @@ test("[F-072] [F-073] admins manage lead sources and reasons under Miscellaneous
 test("[F-021] old Customers links go to Contacts", async ({ page }) => {
   await signInAs(page, "rep");
   await page.goto("/customers");
-  await expect(page).toHaveURL(/\/contacts$/);
+  await expect(page).toHaveURL(/\/contacts\/$/);
   await expect(page.getByRole("heading", { name: "Contacts", level: 1 })).toBeVisible();
 });
 
 test("[F-063] lead screens are big enough to tap", async ({ page }, info) => {
   test.skip(!isTouch(info), "touch devices only");
   await signInAs(page, "rep");
-  for (const path of ["/leads", "/leads/new", "/contacts/60000000-0000-0000-0000-000000000002", "/contacts"]) {
+  for (const path of ["/leads", "/leads/new", "/contacts/view/?id=60000000-0000-0000-0000-000000000002", "/contacts"]) {
     await page.goto(path);
     expect(await smallTapTargets(page), path).toEqual([]);
   }
 });
 
-for (const [name, path] of [["Leads", "/leads"], ["lead", "/contacts/60000000-0000-0000-0000-000000000003"], ["new lead", "/leads/new"]] as const) {
+for (const [name, path] of [["Leads", "/leads"], ["lead", "/contacts/view/?id=60000000-0000-0000-0000-000000000003"], ["new lead", "/leads/new"]] as const) {
   test(`[F-061] the ${name} page has no serious accessibility problems`, async ({ page }) => {
     await signInAs(page, "rep");
     await page.goto(path);
+    await loaded(page);
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
     expect(results.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? "")).map((v) => v.id)).toEqual([]);
   });

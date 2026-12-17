@@ -4,6 +4,7 @@ import { Card } from "@/components/page";
 import { ACTIVITY_LABEL, ACTIVITY_TYPES, type ActivityType } from "@/lib/domain/activities";
 import { cn } from "@/lib/utils";
 import { ActivityForm } from "./activity-form";
+import { withParams } from "@/lib/runtime";
 
 export const ACTIVITY_ICON = { call: Phone, email: Mail, meeting: Users, note: StickyNote } as const;
 
@@ -25,7 +26,7 @@ export function QuickLog(props: { active?: ActivityType; contactId?: string; com
             return (
               <Link
                 key={t}
-                href={on ? `${props.returnTo}#log` : `${props.returnTo}?log=${t}#log`}
+                href={on ? `${props.returnTo}#log` : withParams(`${props.returnTo}#log`, `log=${t}`)}
                 aria-current={on ? "true" : undefined}
                 className={cn(
                   "flex min-h-14 items-center justify-center gap-2 rounded-xl border font-semibold",

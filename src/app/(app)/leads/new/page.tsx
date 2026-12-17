@@ -1,13 +1,13 @@
-import { redirect } from "next/navigation";
+"use client";
+
+import { clientPage, redirect } from "@/lib/runtime";
 import { PageHeader } from "@/components/page";
-import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { createClient, getCurrentUser } from "@/lib/supabase/client";
 import { canChooseSalesContact, getOptions, getSalesPeople } from "@/lib/data";
 import { LeadForm } from "../lead-form";
 
-export const metadata = { title: "New lead · Pipeline CRM" };
-
 /** F-010. */
-export default async function NewLeadPage() {
+async function NewLeadPage() {
   const user = (await getCurrentUser())!;
   if (user.role === "viewer") redirect("/leads");
   const supabase = await createClient();
@@ -29,3 +29,5 @@ export default async function NewLeadPage() {
     </div>
   );
 }
+
+export default clientPage(NewLeadPage, "New lead");

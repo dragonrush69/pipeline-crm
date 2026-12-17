@@ -1,17 +1,18 @@
+"use client";
+
+import { clientPage } from "@/lib/runtime";
 import Link from "next/link";
 import { Plus, Search, Snowflake } from "lucide-react";
 import { Empty, PageHeader } from "@/components/page";
 import { ButtonLink } from "@/components/ui-kit";
 import { buttonClass, inputClass, selectClass } from "@/components/styles";
-import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { createClient, getCurrentUser } from "@/lib/supabase/client";
 import { UUID, contactSearchFilter, getOptions, getSalesPeople } from "@/lib/data";
 import { personName, searchTerm } from "@/lib/domain/records";
 import { LEAD_STATUSES, LEAD_STATUS_LABEL, type LeadStatus } from "@/lib/domain/leads";
 import { daysAgoIn, formatWhen } from "@/lib/domain/time";
 import { getTimeZone } from "@/lib/time-zone";
 import { cn } from "@/lib/utils";
-
-export const metadata = { title: "Leads · Pipeline CRM" };
 
 interface Row {
   id: string;
@@ -34,7 +35,7 @@ interface Row {
 type Params = { status?: string; q?: string; source?: string; owner?: string; cold?: string };
 
 /** F-014: Prospect contacts at a lead stage, in tabs by status (D-024). */
-export default async function LeadsPage({ searchParams }: { searchParams: Promise<Params> }) {
+async function LeadsPage({ searchParams }: { searchParams: Promise<Params> }) {
   const user = (await getCurrentUser())!;
   const params = await searchParams;
   const status: LeadStatus = (LEAD_STATUSES as readonly string[]).includes(params.status ?? "") ? (params.status as LeadStatus) : "new";
@@ -183,7 +184,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                 {rows.map((r) => (
                   <tr key={r.id} className="hover:bg-slate-50" data-testid="lead-row">
                     <td className="px-5 py-2">
-                      <Link href={`/contacts/${r.id}`} className="flex min-h-11 flex-col justify-center font-semibold text-slate-900 hover:underline">
+                      <Link href={`/contacts/view?id=${r.id}`} className="flex min-h-11 flex-col justify-center font-semibold text-slate-900 hover:underline">
                         <span className="flex flex-wrap items-center gap-2">
                           {personName(r)}
                           {tracked && r.going_cold && <ColdBadge />}
@@ -209,7 +210,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           <ul className="space-y-3 md:hidden">
             {rows.map((r) => (
               <li key={r.id} data-testid="lead-card">
-                <Link href={`/contacts/${r.id}`} className="block rounded-2xl border border-slate-200 bg-white p-5 active:bg-slate-50">
+                <Link href={`/contacts/view?id=${r.id}`} className="block rounded-2xl border border-slate-200 bg-white p-5 active:bg-slate-50">
                   <p className="flex flex-wrap items-center justify-between gap-2 text-lg font-semibold text-slate-900">
                     {personName(r)}
                     {tracked && r.going_cold && <ColdBadge />}
@@ -247,3 +248,5 @@ function ColdBadge() {
     </span>
   );
 }
+
+export default clientPage(LeadsPage, "Leads");

@@ -119,38 +119,45 @@ The source of truth for what the system does. **Every feature has an ID, and eve
 
 ## Area 3 — Deals & pipeline
 
-### F-030 Pipeline stages · Phase 1 · Planned
+### F-030 Pipeline stages · Phase 1 · In progress
+- *Built: the default stages and their probabilities. Not built yet: admin editing of stages.*
 - One pipeline. The default stages are Qualification, Discovery, Proposal, Negotiation, Closed Won and Closed Lost.
 - An admin can add, rename and reorder stages and give each one a win probability (%).
 - A stage that still has deals in it can't be deleted.
 
-### F-031 Create and edit deals · Phase 1 · Planned
+### F-031 Create and edit deals · Phase 1 · Built
 - A deal has: name, company, primary contact, value (USD), expected close date, stage, Sales Contact, and notes.
 - Deals are usually opened from a qualified lead (F-012), but can also be created directly from a company page.
 - The value can't be negative.
 
-### F-032 Pipeline board · Phase 1 · Planned
+### F-037 Expected close date and confidence · Phase 1 · Built
+- Every open deal has an **expected close date** and a **confidence** that it will land then: High, Medium or Low (D-030).
+- Both can be changed on the deal page as the date gets closer; each change is shown on the timeline.
+- Moving the date later counts as a **push**. Two or more pushes flag the deal as **Slipping**; a date in the past flags it as **Overdue**.
+- The board can be filtered by close date (this month, next 30 / 90 days, overdue).
+
+### F-032 Pipeline board · Phase 1 · Built
 - A board view (kanban) with one column per stage. Deals are moved by dragging them.
 - Each column shows how many deals it holds and their total value.
 - The board can be filtered by owner and by expected close date.
 
-### F-033 Win and loss · Phase 1 · Planned
+### F-033 Win and loss · Phase 1 · Built
 - Moving a deal to Closed Lost needs a loss reason.
 - Closed deals record the date they closed.
 
-### F-034 Weighted pipeline value · Phase 1 · Planned
+### F-034 Weighted pipeline value · Phase 1 · Built
 - The weighted value is the deal value times the stage probability, shown on each deal and as a total on the board.
 
 ---
 
-### F-035 Sales steps (stage checklists) · Phase 1 · Planned
+### F-035 Sales steps (stage checklists) · Phase 1 · Built
 - Each deal stage can have a **checklist of sales steps**, set up by admins (F-074). Example: Discovery: *Arrange discovery meeting · Meeting held · Needs confirmed*; Proposal: *Proposal drafted · Proposal sent · Proposal reviewed with client*.
 - On a deal, the current stage's steps show as a checklist. Ticking a step records **who and when**, and it appears on the timeline (F-041), e.g. "Proposal sent · Dan · 17 Dec".
 - A step can be given a **due date** and an assignee. It then appears in My Tasks (F-051) and shows as overdue if missed.
 - Each deal shows its progress, e.g. "Proposal · 2 of 3 steps". Steps don't block moving to the next stage, but unticked steps are listed when a deal moves on.
 - Changing a stage's steps doesn't change deals that already have ticked steps.
 
-### F-036 Winning a deal makes a customer · Phase 1 · Planned
+### F-036 Winning a deal makes a customer · Phase 1 · Built
 - When a deal moves to **Won**, its company and all of that company's contacts become **Customers** (F-015), and the change appears on their timelines.
 - Moving a won deal back to an open stage doesn't turn customers back into prospects; an admin can correct the label by hand.
 
@@ -306,3 +313,5 @@ The source of truth for what the system does. **Every feature has an ID, and eve
 | 2026-12-17 | Leads merged into contacts (Prospect → Customer when a deal is won); "Customers" renamed "Contacts"; deals gain stage checklists (sales steps); next-step prompt and Going cold; new admin lists for sources, reasons, steps | F-010 – F-015, F-020 – F-025, F-031, F-035, F-036, F-040, F-043, F-044, F-072 – F-075 |
 | 2026-12-17 | Build step 1: Leads list and New lead form, lead status with Unqualified reasons, duplicate email warning, similar company check, Prospect/Customer labels and admin correction, Contacts filter, "Customers" screens renamed "Contacts" (old links redirect), lead sources and reasons under Miscellaneous Options. Forms keep what was typed after an error. | F-010, F-011, F-013, F-014, F-015, F-020, F-021, F-072, F-073 |
 | 2026-12-17 | Build step 2: quick log (Call, Email, Meeting, Note), "What's the next step?" prompt, timelines on contact and company pages, Tasks page with tick-off and assigning, Activities page with filters, Going cold on the Leads list and Summary with an admin setting. Times shown in each user's time zone. Contact links on company pages enlarged for touch. | F-014, F-040, F-041, F-042, F-043, F-044, F-050, F-051, F-052, F-063, F-075 |
+| 2026-12-17 | Build step 3: deals board with drag and a Move button for touch, deal pages, sales steps with tasks, Lost reason, Won makes Customers, Open a deal from a qualified lead, expected close date with High/Medium/Low confidence and push count (new F-037), Deals cards on company and contact pages, sales steps under Miscellaneous Options | F-012, F-030 – F-037, F-074 |
+| 2026-12-17 | Rebuilt to run on GitHub Pages (D-029): the app now runs in the browser and talks straight to Supabase; record addresses change to `/contacts/view/?id=…` (same for companies and deals); security policy moves into the page. No change to what users can see or do. | F-001, F-003, F-093, S-20, S-21 |

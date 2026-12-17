@@ -1,11 +1,13 @@
+"use client";
+
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { clientPage, notFound } from "@/lib/runtime";
 import { Building2, Mail, Pencil, Phone, Star } from "lucide-react";
 import { Card, Notice, PageHeader } from "@/components/page";
 import { ButtonLink, FormMessage, SubmitButton } from "@/components/ui-kit";
 import { LeadStatusBadge, PartyBadge } from "@/components/badges";
 import { PartyTypeForm } from "@/components/party-type-form";
-import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { createClient, getCurrentUser } from "@/lib/supabase/client";
 import { UUID, canEdit, getOptions } from "@/lib/data";
 import { personName } from "@/lib/domain/records";
 import type { LeadStatus } from "@/lib/domain/leads";
@@ -13,8 +15,6 @@ import { unlinkContact } from "../../companies/actions";
 import { LeadStatusCard } from "./lead-status";
 import { TRACKING_MESSAGES, TrackingSection } from "@/components/tracking/tracking-section";
 import { DealsCard } from "@/components/deals-card";
-
-export const metadata = { title: "Contact · Pipeline CRM" };
 
 const MESSAGES: Record<string, string> = {
   created: "Contact created.",
@@ -27,7 +27,7 @@ const MESSAGES: Record<string, string> = {
 };
 
 /** F-021 / F-023: the contact page. */
-export default async function ContactPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string; log?: string; next?: string }> }) {
+async function ContactPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string; log?: string; next?: string }> }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const { ok, error, log, next } = await searchParams;
@@ -62,7 +62,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
           </span>
         }
         back={leadStatus ? { href: `/leads?status=${leadStatus}`, label: "Leads" } : { href: "/contacts", label: "Contacts" }}
-        action={editable && <ButtonLink href={`/contacts/${id}/edit`} variant="secondary"><Pencil className="size-4" aria-hidden /> Edit</ButtonLink>}
+        action={editable && <ButtonLink href={`/contacts/edit?id=${id}`} variant="secondary"><Pencil className="size-4" aria-hidden /> Edit</ButtonLink>}
       />
       {ok && MESSAGES[ok] && <Notice>{MESSAGES[ok]}</Notice>}
       <FormMessage message={error} />
@@ -111,7 +111,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
         <Card title="Company">
           {company ? (
             <div className="space-y-4">
-              <Link href={`/companies/${company.id}`} className="flex min-h-11 items-center gap-2 text-lg font-semibold text-slate-900 hover:underline">
+              <Link href={`/companies/view?id=${company.id}`} className="flex min-h-11 items-center gap-2 text-lg font-semibold text-slate-900 hover:underline">
                 <Building2 className="size-5" aria-hidden /> {company.name}
               </Link>
               {company.primary_contact_id === c.id && (
@@ -123,7 +123,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
                 <form action={unlinkContact}>
                   <input type="hidden" name="companyId" value={company.id} />
                   <input type="hidden" name="contactId" value={c.id} />
-                  <input type="hidden" name="returnTo" value={`/contacts/${c.id}`} />
+                  <input type="hidden" name="returnTo" value={`/contacts/view?id=${c.id}`} />
                   <SubmitButton variant="danger">Unlink from {company.name}</SubmitButton>
                 </form>
               )}
@@ -134,17 +134,11 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
         </Card>
       </div>
 
-      <DealsCard contactId={c.id} />
+      {await DealsCard({ contactId: c.id })}
 
-      <TrackingSection
-        user={user}
-        contactId={c.id}
-        returnTo={`/contacts/${c.id}`}
-        name={personName(c)}
-        editable={editable}
-        log={log}
-        next={next}
-      />
+      {await TrackingSection({ user: user, contactId: c.id, returnTo: `/contacts/view?id=${c.id}`, name: personName(c), editable: editable, log: log, next: next })}
     </div>
   );
 }
+
+export default clientPage(ContactPage, "Contact");

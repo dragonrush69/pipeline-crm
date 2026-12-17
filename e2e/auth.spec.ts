@@ -3,7 +3,7 @@ import { press, signInAs, hasSidebar } from "./helpers";
 
 test("[F-001] a signed-out visitor is sent to the sign-in page", async ({ page }) => {
   await page.goto("/deals");
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/login\/$/);
   await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
 });
 
@@ -22,7 +22,7 @@ test("[F-001] signing out ends the session", async ({ page }, info) => {
   await signInAs(page, "rep");
   if (!hasSidebar(info)) await press(page, page.getByRole("button", { name: "Open menu" }), info);
   await press(page, page.getByRole("button", { name: "Sign out" }).first(), info);
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/login\/$/);
   await page.goto("/");
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/login\/$/);
 });

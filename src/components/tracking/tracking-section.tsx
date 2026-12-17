@@ -1,6 +1,6 @@
 import { ListTodo } from "lucide-react";
 import { Card } from "@/components/page";
-import { createClient, type CurrentUser } from "@/lib/supabase/server";
+import { createClient, type CurrentUser } from "@/lib/supabase/client";
 import { getSalesPeople } from "@/lib/data";
 import { getTimeZone } from "@/lib/time-zone";
 import { loadTracking } from "@/lib/tracking";

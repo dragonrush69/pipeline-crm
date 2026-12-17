@@ -1,11 +1,11 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { isTouch, press, signInAs, smallTapTargets } from "./helpers";
+import { isTouch, press, signInAs, smallTapTargets, loaded } from "./helpers";
 
 const tag = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-const SOFIA = "/contacts/60000000-0000-0000-0000-000000000002";
-const BEN = "/contacts/60000000-0000-0000-0000-000000000003";
-const BLUEBIRD = "/companies/20000000-0000-0000-0000-000000000002";
+const SOFIA = "/contacts/view/?id=60000000-0000-0000-0000-000000000002";
+const BEN = "/contacts/view/?id=60000000-0000-0000-0000-000000000003";
+const BLUEBIRD = "/companies/view/?id=20000000-0000-0000-0000-000000000002";
 
 /** Adds a lead; lands on "What's the next step?". */
 async function addLead(page: Page, info: TestInfo, first: string) {
@@ -51,7 +51,7 @@ test("[F-043] [F-040] [F-041] a new lead gets a next step, then a logged call", 
 
 test("[F-040] an activity needs a subject, and what was typed is kept", async ({ page }, info) => {
   await signInAs(page, "rep");
-  await page.goto(`${SOFIA}?log=meeting#log`);
+  await page.goto(`${SOFIA}&log=meeting#log`);
   const log = page.getByRole("region", { name: "Log activity" });
   await log.getByLabel("Subject").fill("");
   await log.getByLabel("Details").fill("Talked through pricing tiers.");
@@ -147,7 +147,7 @@ test("[F-044] [F-052] the Summary lists leads going cold", async ({ page }, info
   await expect(list).toContainText("Ben Ortiz");
   await expect(list).toContainText("Bluebird Clinics");
   await press(page, page.getByRole("link", { name: /^See all/ }), info);
-  await expect(page).toHaveURL(/\/leads\?cold=1/);
+  await expect(page).toHaveURL(/\/leads\/\?cold=1/);
   await expect(page.locator("[data-testid=lead-row], [data-testid=lead-card]").filter({ visible: true }).filter({ hasText: "Ben Ortiz" })).toHaveCount(1);
 });
 
@@ -158,7 +158,7 @@ test("[F-041] [F-040] a contact's activity shows on their company's timeline", a
   const meeting = timeline.getByTestId("timeline-activity").filter({ hasText: "Discovery meeting" });
   await expect(meeting).toContainText("Good fit");
   await press(page, meeting.getByRole("link", { name: "Ben Ortiz" }), info);
-  await expect(page).toHaveURL(new RegExp(`${BEN}$`));
+  await expect(page).toHaveURL((u) => u.pathname + u.search === BEN);
 });
 
 test("[F-042] My activities can be filtered by type", async ({ page }, info) => {
@@ -192,16 +192,17 @@ test("[F-075] admins set when leads go cold", async ({ page }, info) => {
 test("[F-063] tracking is big enough to tap", async ({ page }, info) => {
   test.skip(!isTouch(info), "touch devices only");
   await signInAs(page, "rep");
-  for (const path of [`${SOFIA}?log=call`, "/tasks", "/activities", BLUEBIRD]) {
+  for (const path of [`${SOFIA}&log=call`, "/tasks", "/activities", BLUEBIRD]) {
     await page.goto(path);
     expect(await smallTapTargets(page), path).toEqual([]);
   }
 });
 
-for (const [name, path] of [["Tasks", "/tasks"], ["Activities", "/activities"], ["contact with a log form", `${SOFIA}?log=call`], ["next step", `${SOFIA}?next=call`]] as const) {
+for (const [name, path] of [["Tasks", "/tasks"], ["Activities", "/activities"], ["contact with a log form", `${SOFIA}&log=call`], ["next step", `${SOFIA}?next=call`]] as const) {
   test(`[F-061] the ${name} page has no serious accessibility problems`, async ({ page }) => {
     await signInAs(page, "rep");
     await page.goto(path);
+    await loaded(page);
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
     expect(results.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? "")).map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   });

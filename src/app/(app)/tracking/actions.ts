@@ -1,8 +1,5 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { action, redirect, revalidatePath, withParams } from "@/lib/runtime";
+import { createClient } from "@/lib/supabase/client";
 import { getTimeZone } from "@/lib/time-zone";
 import { UUID } from "@/lib/data";
 import { fieldErrors, formValues, friendlyError } from "@/lib/domain/records";
@@ -32,7 +29,7 @@ function refresh(returnTo: string) {
 }
 
 /** F-040: log a call, email, meeting or note, then offer the next step (F-043). */
-export async function logActivity(_prev: FormState, formData: FormData): Promise<FormState> {
+async function _logActivity(_prev: FormState, formData: FormData): Promise<FormState> {
   const values = formValues(formData, ["type", "subject", "details", "outcome", "occurredAt", "duration"]);
   const returnTo = safeReturnTo(String(formData.get("returnTo") ?? ""));
   const target = about(formData);
@@ -55,11 +52,11 @@ export async function logActivity(_prev: FormState, formData: FormData): Promise
   });
   if (error) return { message: friendlyError(error.message, error.code), values };
   refresh(returnTo);
-  redirect(`${returnTo}?ok=logged&next=${a.type}#next-step`);
+  redirect(withParams(`${returnTo}#next-step`, `ok=logged&next=${a.type}`));
 }
 
 /** F-050 / F-043: add a task (or the next step) to a record or to My tasks. */
-export async function addTask(_prev: FormState, formData: FormData): Promise<FormState> {
+async function _addTask(_prev: FormState, formData: FormData): Promise<FormState> {
   const values = formValues(formData, ["title", "dueDate", "dueTime", "priority", "assigneeId"]);
   const returnTo = safeReturnTo(String(formData.get("returnTo") ?? ""));
   if (!returnTo) return { message: "Something went wrong. Please reload the page.", values };
@@ -82,11 +79,11 @@ export async function addTask(_prev: FormState, formData: FormData): Promise<For
   });
   if (error) return { message: friendlyError(error.message, error.code), values };
   refresh(returnTo);
-  redirect(`${returnTo}?ok=task#tasks`);
+  redirect(withParams(`${returnTo}#tasks`, "ok=task"));
 }
 
 /** F-050: tick a task off, or reopen it. */
-export async function setTaskStatus(formData: FormData) {
+async function _setTaskStatus(formData: FormData) {
   const id = String(formData.get("id"));
   const returnTo = safeReturnTo(String(formData.get("returnTo") ?? "")) ?? "/tasks";
   const status = formData.get("status") === "done" ? "done" : "open";
@@ -94,7 +91,12 @@ export async function setTaskStatus(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.from("tasks").update({ status }).eq("id", id).select("id").single();
   const hash = returnTo === "/tasks" ? "" : "#tasks";
-  if (error) redirect(`${returnTo}?error=${encodeURIComponent(friendlyError(error.message, error.code))}${hash}`);
+  if (error) redirect(withParams(`${returnTo}${hash}`, `error=${encodeURIComponent(friendlyError(error.message, error.code))}`));
   refresh(returnTo);
-  redirect(`${returnTo}?ok=${status === "done" ? "done" : "reopened"}${hash}`);
+  redirect(withParams(`${returnTo}${hash}`, `ok=${status === "done" ? "done" : "reopened"}`));
 }
+
+// Browser versions of the save functions (D-029).
+export const logActivity = action(_logActivity);
+export const addTask = action(_addTask);
+export const setTaskStatus = action(_setTaskStatus);

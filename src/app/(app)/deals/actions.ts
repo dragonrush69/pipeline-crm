@@ -1,8 +1,5 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { action, redirect, revalidatePath } from "@/lib/runtime";
+import { createClient } from "@/lib/supabase/client";
 import { UUID } from "@/lib/data";
 import { fieldErrors, formValues, friendlyError } from "@/lib/domain/records";
 import { CONFIDENCE, dealSchema, openDealSchema, stageMoveSchema } from "@/lib/domain/pipeline";
@@ -10,7 +7,7 @@ import type { FormState } from "../companies/actions";
 
 function refresh(dealId?: string) {
   revalidatePath("/deals");
-  if (dealId) revalidatePath(`/deals/${dealId}`);
+  if (dealId) revalidatePath(`/deals/view?id=${dealId}`);
   revalidatePath("/leads");
   revalidatePath("/contacts");
   revalidatePath("/companies");
@@ -18,7 +15,7 @@ function refresh(dealId?: string) {
 }
 
 /** F-031 / F-037: create or edit a deal. */
-export async function saveDeal(_prev: FormState, formData: FormData): Promise<FormState> {
+async function _saveDeal(_prev: FormState, formData: FormData): Promise<FormState> {
   const values = formValues(formData, ["id", "name", "value", "companyId", "contactId", "expectedClose", "confidence", "ownerId", "notes"]);
   const id = UUID.test(values.id ?? "") ? values.id : undefined;
   const parsed = dealSchema.safeParse(values);
@@ -48,11 +45,11 @@ export async function saveDeal(_prev: FormState, formData: FormData): Promise<Fo
     dealId = data.id;
   }
   refresh(dealId);
-  redirect(id ? `/deals/${dealId}?ok=saved` : `/deals/${dealId}?ok=created&next=deal#next-step`);
+  redirect(id ? `/deals/view?id=${dealId}&ok=saved` : `/deals/view?id=${dealId}&ok=created&next=deal#next-step`);
 }
 
 /** F-012: open a deal from a qualified lead. */
-export async function openDealFromLead(_prev: FormState, formData: FormData): Promise<FormState> {
+async function _openDealFromLead(_prev: FormState, formData: FormData): Promise<FormState> {
   const values = formValues(formData, ["leadId", "name", "value", "companyId", "expectedClose", "ownerId"]);
   if (!UUID.test(values.leadId ?? "")) return { message: "Something went wrong. Please reload the page.", values };
   const parsed = openDealSchema.safeParse(values);
@@ -72,14 +69,14 @@ export async function openDealFromLead(_prev: FormState, formData: FormData): Pr
     return message === "Pick a company for this deal." ? { errors: { companyId: message }, message: "Please fix the highlighted fields.", values } : { message, values };
   }
   refresh(data as string);
-  revalidatePath(`/contacts/${values.leadId}`);
-  redirect(`/deals/${data}?ok=opened&next=deal#next-step`);
+  revalidatePath(`/contacts/view?id=${values.leadId}`);
+  redirect(`/deals/view?id=${data}&ok=opened&next=deal#next-step`);
 }
 
 export type MoveResult = { ok: true; message: string } | { ok: false; message: string };
 
 /** F-032 / F-033 / F-036: move a deal to another stage (used by the board). */
-export async function moveDeal(input: { dealId: string; stageId: string; lossReasonId?: string; lostNotes?: string }): Promise<MoveResult> {
+async function _moveDeal(input: { dealId: string; stageId: string; lossReasonId?: string; lostNotes?: string }): Promise<MoveResult> {
   if (!UUID.test(input.dealId) || !UUID.test(input.stageId)) return { ok: false, message: "Something went wrong. Please reload the page." };
   const supabase = await createClient();
   const [{ data: stage }, { data: deal }] = await Promise.all([
@@ -118,7 +115,7 @@ export async function moveDeal(input: { dealId: string; stageId: string; lossRea
 }
 
 /** The same move from a form on the deal page. */
-export async function moveDealForm(formData: FormData) {
+async function _moveDealForm(formData: FormData) {
   const dealId = String(formData.get("dealId"));
   const result = await moveDeal({
     dealId,
@@ -128,17 +125,17 @@ export async function moveDealForm(formData: FormData) {
   });
   if (!UUID.test(dealId)) redirect("/deals");
   const msg = encodeURIComponent(result.message);
-  redirect(result.ok ? `/deals/${dealId}?moved=${msg}` : `/deals/${dealId}?error=${msg}#stage`);
+  redirect(result.ok ? `/deals/view?id=${dealId}&moved=${msg}` : `/deals/view?id=${dealId}&error=${msg}#stage`);
 }
 
 /** F-037: update the expected close date and how sure we are of it. */
-export async function updateForecast(formData: FormData) {
+async function _updateForecast(formData: FormData) {
   const dealId = String(formData.get("dealId"));
   if (!UUID.test(dealId)) redirect("/deals");
   const date = String(formData.get("expectedClose") ?? "");
   const confidence = String(formData.get("confidence") ?? "");
   if ((date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) || !(CONFIDENCE as readonly string[]).includes(confidence)) {
-    redirect(`/deals/${dealId}?error=${encodeURIComponent("Enter a date and pick a confidence level.")}#forecast`);
+    redirect(`/deals/view?id=${dealId}&error=${encodeURIComponent("Enter a date and pick a confidence level.")}#forecast`);
   }
   const supabase = await createClient();
   const { error } = await supabase
@@ -147,13 +144,13 @@ export async function updateForecast(formData: FormData) {
     .eq("id", dealId)
     .select("id")
     .single();
-  if (error) redirect(`/deals/${dealId}?error=${encodeURIComponent(friendlyError(error.message, error.code))}#forecast`);
+  if (error) redirect(`/deals/view?id=${dealId}&error=${encodeURIComponent(friendlyError(error.message, error.code))}#forecast`);
   refresh(dealId);
-  redirect(`/deals/${dealId}?ok=forecast#forecast`);
+  redirect(`/deals/view?id=${dealId}&ok=forecast#forecast`);
 }
 
 /** F-035: tick or untick a sales step. */
-export async function toggleStep(formData: FormData) {
+async function _toggleStep(formData: FormData) {
   const dealId = String(formData.get("dealId"));
   const stepId = String(formData.get("stepId"));
   if (!UUID.test(dealId) || !UUID.test(stepId)) redirect("/deals");
@@ -162,8 +159,16 @@ export async function toggleStep(formData: FormData) {
     formData.get("done") === "1"
       ? await supabase.from("deal_steps").insert({ deal_id: dealId, step_id: stepId }).select("id").single()
       : await supabase.from("deal_steps").delete().eq("deal_id", dealId).eq("step_id", stepId).select("id").single();
-  if (error) redirect(`/deals/${dealId}?error=${encodeURIComponent(friendlyError(error.message, error.code))}#steps`);
+  if (error) redirect(`/deals/view?id=${dealId}&error=${encodeURIComponent(friendlyError(error.message, error.code))}#steps`);
   refresh(dealId);
   revalidatePath("/tasks");
-  redirect(`/deals/${dealId}?ok=${formData.get("done") === "1" ? "ticked" : "unticked"}#steps`);
+  redirect(`/deals/view?id=${dealId}&ok=${formData.get("done") === "1" ? "ticked" : "unticked"}#steps`);
 }
+
+// Browser versions of the save functions (D-029).
+export const saveDeal = action(_saveDeal);
+export const openDealFromLead = action(_openDealFromLead);
+export const moveDeal = action(_moveDeal);
+export const moveDealForm = action(_moveDealForm);
+export const updateForecast = action(_updateForecast);
+export const toggleStep = action(_toggleStep);

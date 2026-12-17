@@ -1,15 +1,15 @@
-import { redirect } from "next/navigation";
+"use client";
+
+import { clientPage, redirect } from "@/lib/runtime";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { Card, Notice, PageHeader } from "@/components/page";
 import { FormMessage, SubmitButton } from "@/components/ui-kit";
 import { inputClass, buttonClass, selectClass } from "@/components/styles";
-import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { createClient, getCurrentUser } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { getStages, getSteps } from "@/lib/deals";
 import { SalesStepsCard } from "./sales-steps";
 import { addOption, cancelInvitation, setGoingColdDays, inviteSalesPerson, moveOption, renameOption, setOptionActive, setUserActive } from "./actions";
-
-export const metadata = { title: "Miscellaneous options · Pipeline CRM" };
 
 const LISTS = [
   { key: "company_size", title: "Company size", hint: "Number of people. Used on company records.", example: "e.g. 5,001+" },
@@ -20,7 +20,7 @@ const LISTS = [
 const ROLE_LABEL: Record<string, string> = { rep: "Sales Rep", manager: "Sales Manager" };
 
 /** F-070 / F-071: admin-only settings for dropdowns and sales people. */
-export default async function OptionsPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+async function OptionsPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const user = await getCurrentUser();
   if (user?.role !== "admin") redirect("/");
   const { ok, error } = await searchParams;
@@ -204,3 +204,5 @@ export default async function OptionsPage({ searchParams }: { searchParams: Prom
     </div>
   );
 }
+
+export default clientPage(OptionsPage, "Miscellaneous options");

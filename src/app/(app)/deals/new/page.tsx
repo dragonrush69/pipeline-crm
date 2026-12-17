@@ -1,15 +1,15 @@
-import { notFound, redirect } from "next/navigation";
+"use client";
+
+import { clientPage, notFound, redirect } from "@/lib/runtime";
 import { PageHeader } from "@/components/page";
-import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { createClient, getCurrentUser } from "@/lib/supabase/client";
 import { UUID, canChooseSalesContact, canEdit, getSalesPeople } from "@/lib/data";
 import { personName } from "@/lib/domain/records";
 import { suggestDealName } from "@/lib/domain/pipeline";
 import { DealForm, OpenDealForm } from "../deal-form";
 
-export const metadata = { title: "New deal · Pipeline CRM" };
-
 /** F-031 (new deal, optionally for a company) and F-012 (open a deal from a qualified lead). */
-export default async function NewDealPage({ searchParams }: { searchParams: Promise<{ company?: string; lead?: string }> }) {
+async function NewDealPage({ searchParams }: { searchParams: Promise<{ company?: string; lead?: string }> }) {
   const user = (await getCurrentUser())!;
   if (user.role === "viewer") redirect("/deals");
   const { company, lead } = await searchParams;
@@ -28,12 +28,12 @@ export default async function NewDealPage({ searchParams }: { searchParams: Prom
       .is("deleted_at", null)
       .maybeSingle();
     if (!l) notFound();
-    if (l.lead_status !== "qualified" || !canEdit(user, l)) redirect(`/contacts/${l.id}`);
+    if (l.lead_status !== "qualified" || !canEdit(user, l)) redirect(`/contacts/view?id=${l.id}`);
     const leadCompany = l.company as unknown as { id: string; name: string } | null;
     const owner = l.owner as unknown as { full_name: string | null; email: string } | null;
     return (
       <div className="space-y-6">
-        <PageHeader title="Open a deal" subtitle={`from ${personName(l)}`} back={{ href: `/contacts/${l.id}`, label: personName(l) }} />
+        <PageHeader title="Open a deal" subtitle={`from ${personName(l)}`} back={{ href: `/contacts/view?id=${l.id}`, label: personName(l) }} />
         <OpenDealForm
           lead={{ id: l.id, name: personName(l), company: leadCompany }}
           defaultName={suggestDealName(leadCompany?.name, personName(l))}
@@ -54,7 +54,7 @@ export default async function NewDealPage({ searchParams }: { searchParams: Prom
       <PageHeader
         title="New deal"
         subtitle={fromCompany ? `for ${fromCompany.name}` : undefined}
-        back={fromCompany ? { href: `/companies/${fromCompany.id}`, label: fromCompany.name } : { href: "/deals", label: "Deals" }}
+        back={fromCompany ? { href: `/companies/view?id=${fromCompany.id}`, label: fromCompany.name } : { href: "/deals", label: "Deals" }}
       />
       <DealForm
         deal={{ company_id: fromCompany?.id }}
@@ -63,8 +63,10 @@ export default async function NewDealPage({ searchParams }: { searchParams: Prom
         salesPeople={salesPeople}
         chooseSalesContact={canChooseSalesContact(user)}
         currentSalesContact={user.fullName ?? user.email}
-        cancelHref={fromCompany ? `/companies/${fromCompany.id}` : "/deals"}
+        cancelHref={fromCompany ? `/companies/view?id=${fromCompany.id}` : "/deals"}
       />
     </div>
   );
 }
+
+export default clientPage(NewDealPage, "New deal");

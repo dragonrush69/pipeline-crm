@@ -14,11 +14,11 @@ export function TaskList(props: { tasks: TaskRow[]; tz: string; now: Date; userI
         const overdue = t.status === "open" && !!due && due < props.now;
         const done = t.status === "done";
         const record = t.deal
-          ? { href: `/deals/${t.deal.id}`, label: t.deal.name }
+          ? { href: `/deals/view?id=${t.deal.id}`, label: t.deal.name }
           : t.contact
-          ? { href: `/contacts/${t.contact.id}`, label: `${t.contact.first_name} ${t.contact.last_name}`.trim() }
+          ? { href: `/contacts/view?id=${t.contact.id}`, label: `${t.contact.first_name} ${t.contact.last_name}`.trim() }
           : t.company
-            ? { href: `/companies/${t.company.id}`, label: t.company.name }
+            ? { href: `/companies/view?id=${t.company.id}`, label: t.company.name }
             : null;
         return (
           <li key={t.id} className="flex items-start gap-3 py-3" data-testid="task">

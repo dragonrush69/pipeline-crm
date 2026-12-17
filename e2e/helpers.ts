@@ -30,11 +30,23 @@ export async function press(page: Page, locator: ReturnType<Page["locator"]>, in
 /** F-063: visible controls smaller than 44×44px (checkboxes count by their label). */
 export async function smallTapTargets(page: Page): Promise<string[]> {
   return page
-    .locator("main a:visible, main button:visible, main summary:visible, main select:visible, main input:not([type=hidden]):not([type=checkbox]):visible, main label:has(input[type=checkbox]):visible")
+    .locator("main a:visible, main button:visible, main summary:visible, main select:visible, main input:not([type=hidden]):not([type=checkbox]):not([type=radio]):visible, main label:has(input[type=checkbox]):visible, main label:has(input[type=radio]):visible")
     .evaluateAll((els) =>
       els
         .map((el) => ({ el: el.textContent?.trim() || el.getAttribute("aria-label") || el.tagName, r: el.getBoundingClientRect() }))
         .filter(({ r }) => r.width < 44 || r.height < 44)
         .map(({ el, r }) => `${el} (${Math.round(r.width)}×${Math.round(r.height)})`),
     );
+}
+
+/** A record page's address without notices like ?ok=saved (records live at /contacts/view/?id=…). */
+export function recordUrl(page: Page): string {
+  const url = new URL(page.url());
+  const id = url.searchParams.get("id");
+  return `${url.pathname}${id ? `?id=${id}` : ""}`;
+}
+
+/** Waits until the screen has finished loading its data. */
+export async function loaded(page: Page) {
+  await expect(page.getByTestId("loading")).toHaveCount(0);
 }

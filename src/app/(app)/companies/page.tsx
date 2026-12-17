@@ -1,13 +1,14 @@
+"use client";
+
+import { clientPage } from "@/lib/runtime";
 import Link from "next/link";
 import { Plus, Search } from "lucide-react";
 import { Empty, PageHeader } from "@/components/page";
 import { ButtonLink } from "@/components/ui-kit";
 import { PartyBadge } from "@/components/badges";
 import { inputClass } from "@/components/styles";
-import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { createClient, getCurrentUser } from "@/lib/supabase/client";
 import { personName, searchTerm } from "@/lib/domain/records";
-
-export const metadata = { title: "Companies · Pipeline CRM" };
 
 interface Row {
   id: string;
@@ -21,7 +22,7 @@ interface Row {
 }
 
 /** F-020: the Companies list. */
-export default async function CompaniesPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+async function CompaniesPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const user = (await getCurrentUser())!;
   const { q } = await searchParams;
   const term = searchTerm(q);
@@ -76,7 +77,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
                 {rows.map((r) => (
                   <tr key={r.id} className="hover:bg-slate-50">
                     <td className="px-5 py-2">
-                      <Link href={`/companies/${r.id}`} className="flex min-h-11 flex-col justify-center font-semibold text-slate-900 hover:underline">
+                      <Link href={`/companies/view?id=${r.id}`} className="flex min-h-11 flex-col justify-center font-semibold text-slate-900 hover:underline">
                         {r.name}
                         {r.industry && <span className="text-sm font-normal text-slate-500">{r.industry}</span>}
                       </Link>
@@ -96,7 +97,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
           <ul className="space-y-3 md:hidden">
             {rows.map((r) => (
               <li key={r.id}>
-                <Link href={`/companies/${r.id}`} className="block rounded-2xl border border-slate-200 bg-white p-5 active:bg-slate-50">
+                <Link href={`/companies/view?id=${r.id}`} className="block rounded-2xl border border-slate-200 bg-white p-5 active:bg-slate-50">
                   <p className="flex items-start justify-between gap-3 text-lg font-semibold text-slate-900">{r.name} <PartyBadge type={r.type} className="shrink-0" /></p>
                   <p className="mt-1 text-sm text-slate-600">
                     {[r.size?.label && `${r.size.label} people`, r.industry].filter(Boolean).join(" · ") || "No size set"}
@@ -120,3 +121,5 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
     </div>
   );
 }
+
+export default clientPage(CompaniesPage, "Companies");

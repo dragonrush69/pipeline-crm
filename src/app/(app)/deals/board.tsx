@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { DndContext, DragOverlay, PointerSensor, pointerWithin, rectIntersection, useDraggable, useDroppable, useSensor, useSensors, type CollisionDetection, type DragEndEvent } from "@dnd-kit/core";
 import { ArrowRightLeft, CalendarClock, GripVertical, ListChecks, Trophy, X, XCircle } from "lucide-react";
 import { ConfidenceBadge, DealFlag } from "@/components/badges";
 import { buttonClass, inputClass, selectClass } from "@/components/styles";
@@ -41,6 +41,8 @@ export function Board(props: { stages: BoardStage[]; deals: BoardDeal[]; lossRea
   const [, startTransition] = useTransition();
   useEffect(() => setDeals(props.deals), [props.deals]);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  // Drop on the column under the pointer; fall back to overlap when the pointer is between columns.
+  const collision: CollisionDetection = (args) => (pointerWithin(args).length ? pointerWithin(args) : rectIntersection(args));
 
   const open = props.stages.filter((s) => s.kind === "open");
   const closed = props.stages.filter((s) => s.kind !== "open");
@@ -75,7 +77,7 @@ export function Board(props: { stages: BoardStage[]; deals: BoardDeal[]; lossRea
   const dialogDeal = dialog && deals.find((d) => d.id === dialog.dealId);
 
   return (
-    <DndContext sensors={sensors} onDragStart={(e) => setDragging(String(e.active.id))} onDragCancel={() => setDragging(null)} onDragEnd={onDragEnd}>
+    <DndContext sensors={sensors} collisionDetection={collision} onDragStart={(e) => setDragging(String(e.active.id))} onDragCancel={() => setDragging(null)} onDragEnd={onDragEnd}>
       <p aria-live="polite" className="sr-only">{message?.text}</p>
       {message && (
         <div role="status" className={cn("flex items-start justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium", message.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700")} data-testid="board-message">
@@ -86,14 +88,14 @@ export function Board(props: { stages: BoardStage[]; deals: BoardDeal[]; lossRea
         </div>
       )}
 
-      <div className="-mx-4 flex items-start snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:snap-none lg:overflow-visible lg:px-0" style={{ gridTemplateColumns: `repeat(${open.length}, minmax(0, 1fr))` }} data-testid="board">
+      <div className="-mx-4 flex items-start snap-x lg:items-stretch snap-mandatory gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:snap-none lg:overflow-visible lg:px-0" style={{ gridTemplateColumns: `repeat(${open.length}, minmax(0, 1fr))` }} data-testid="board">
         {open.map((s) => {
           const inStage = deals.filter((d) => d.stageId === s.id);
           const total = inStage.reduce((sum, d) => sum + d.value, 0);
           return (
             <Column key={s.id} id={s.id} label={`${s.name} column`} className="w-[82vw] max-w-sm shrink-0 snap-start sm:w-80 lg:w-auto lg:max-w-none">
               <div className="mb-3 flex items-baseline justify-between gap-2 px-1">
-                <h2 className="font-bold text-slate-900">{s.name} <span className="font-medium text-slate-500">· {inStage.length}</span></h2>
+                <h2 className="font-bold text-slate-900">{s.name} <span className="font-medium text-slate-600">· {inStage.length}</span></h2>
                 <span className="text-sm font-semibold text-slate-600">{formatUsd(total)}</span>
               </div>
               <ul className="space-y-3">
@@ -115,7 +117,7 @@ export function Board(props: { stages: BoardStage[]; deals: BoardDeal[]; lossRea
             <Column key={s.id} id={s.id} label={`${s.name} column`} closed={s.kind} active={!!dragging}>
               <div className="flex items-baseline justify-between gap-2">
                 <h2 className="flex items-center gap-2 font-bold text-slate-900">
-                  <Icon className={cn("size-5", s.kind === "won" ? "text-emerald-600" : "text-slate-500")} aria-hidden /> {s.name} <span className="font-medium text-slate-500">· {inStage.length}</span>
+                  <Icon className={cn("size-5", s.kind === "won" ? "text-emerald-600" : "text-slate-500")} aria-hidden /> {s.name} <span className="font-medium text-slate-600">· {inStage.length}</span>
                 </h2>
                 <span className="text-sm font-semibold text-slate-600">{formatUsd(inStage.reduce((sum, d) => sum + d.value, 0))}</span>
               </div>
@@ -124,13 +126,13 @@ export function Board(props: { stages: BoardStage[]; deals: BoardDeal[]; lossRea
                 <ul className="mt-2 divide-y divide-slate-200/70">
                   {inStage.map((d) => (
                     <li key={d.id} className="flex items-center justify-between gap-3">
-                      <Link href={`/deals/${d.id}`} className="flex min-h-11 min-w-0 items-center truncate font-medium text-slate-800 hover:underline">{d.name}</Link>
+                      <Link href={`/deals/view?id=${d.id}`} className="flex min-h-11 min-w-0 items-center truncate font-medium text-slate-800 hover:underline">{d.name}</Link>
                       <span className="shrink-0 text-sm text-slate-600">{formatUsd(d.value)}</span>
                     </li>
                   ))}
                 </ul>
               )}
-              <p className="mt-1 text-xs text-slate-500">Closed in the last 90 days</p>
+              <p className="mt-1 text-xs text-slate-600">Closed in the last 90 days</p>
             </Column>
           );
         })}
@@ -189,7 +191,7 @@ function DealCard(props: { deal: BoardDeal; stage: BoardStage; today: string; sh
     <li ref={setNodeRef} className={cn("rounded-xl border border-slate-200 bg-white p-3 shadow-xs", props.faded && "opacity-40")} data-testid="deal-card">
       <div className="flex items-start gap-1">
         <div className="min-w-0 flex-1">
-          <Link href={`/deals/${d.id}`} className="flex min-h-11 items-center font-semibold break-words text-slate-900 hover:underline">{d.name}</Link>
+          <Link href={`/deals/view?id=${d.id}`} className="flex min-h-11 items-center font-semibold break-words text-slate-900 hover:underline">{d.name}</Link>
           {d.companyName && <p className="-mt-1 truncate text-sm text-slate-600">{d.companyName}</p>}
         </div>
         {d.editable && (

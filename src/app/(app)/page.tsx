@@ -1,13 +1,14 @@
+"use client";
+
+import { clientPage } from "@/lib/runtime";
 import Link from "next/link";
 import { AlertCircle, CalendarClock, Phone, Mail, Users, StickyNote, Sparkles, Plus, Snowflake } from "lucide-react";
-import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { createClient, getCurrentUser } from "@/lib/supabase/client";
 import { formatUsd, weightedValue } from "@/lib/domain/pipeline";
 import { groupTasks } from "@/lib/domain/tasks";
 import { daysAgoIn, formatWhen } from "@/lib/domain/time";
 import { getTimeZone } from "@/lib/time-zone";
 import { cn } from "@/lib/utils";
-
-export const metadata = { title: "Summary · Pipeline CRM" };
 
 type Named = { name: string } | null;
 interface TaskRow {
@@ -25,7 +26,7 @@ interface TaskRow {
 const ACTIVITY_ICONS = { call: Phone, email: Mail, meeting: Users, note: StickyNote } as const;
 
 /** F-052: "Today at a glance". */
-export default async function SummaryPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+async function SummaryPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const user = (await getCurrentUser())!;
   const { view } = await searchParams;
   const canSeeTeam = user.role !== "rep";
@@ -178,7 +179,7 @@ export default async function SummaryPage({ searchParams }: { searchParams: Prom
           <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white" data-testid="cold-list">
             {cold.map((c) => (
               <li key={c.id}>
-                <Link href={`/contacts/${c.id}?next=lead#next-step`} className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3 hover:bg-slate-50">
+                <Link href={`/contacts/view?id=${c.id}&next=lead#next-step`} className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3 hover:bg-slate-50">
                   <span className="font-semibold text-slate-900">
                     {`${c.first_name} ${c.last_name}`.trim()}
                     {c.company && <span className="font-normal text-slate-500"> · {c.company.name}</span>}
@@ -231,3 +232,5 @@ function StatTile(props: { href: string; value: number; label: string; sub?: str
 function EmptyCard({ text }: { text: string }) {
   return <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-slate-500">{text}</p>;
 }
+
+export default clientPage(SummaryPage, "Summary");

@@ -3,7 +3,7 @@ import { Plus } from "lucide-react";
 import { Card } from "@/components/page";
 import { ButtonLink } from "@/components/ui-kit";
 import { ConfidenceBadge, StageBadge } from "@/components/badges";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
 import { getStages } from "@/lib/deals";
 import { formatUsd, type Confidence } from "@/lib/domain/pipeline";
 
@@ -30,7 +30,7 @@ export async function DealsCard(props: { companyId?: string; contactId?: string;
               return (
                 <li key={d.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
                   <div className="min-w-0">
-                    <Link href={`/deals/${d.id}`} className="inline-flex min-h-11 items-center font-semibold text-slate-900 underline">{d.name}</Link>
+                    <Link href={`/deals/view?id=${d.id}`} className="inline-flex min-h-11 items-center font-semibold text-slate-900 underline">{d.name}</Link>
                     <p className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
                       {stage && <StageBadge name={stage.name} kind={stage.kind} />}
                       {stage?.kind === "open" && d.expected_close_date && <>Closes {date(d.expected_close_date)} <ConfidenceBadge confidence={d.close_confidence} compact /></>}

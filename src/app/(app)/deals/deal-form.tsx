@@ -184,7 +184,7 @@ export function OpenDealForm(props: {
       </div>
       <div className="flex flex-wrap gap-3">
         <SubmitButton>Open deal</SubmitButton>
-        <ButtonLink href={`/contacts/${props.lead.id}`} variant="secondary">Cancel</ButtonLink>
+        <ButtonLink href={`/contacts/view?id=${props.lead.id}`} variant="secondary">Cancel</ButtonLink>
       </div>
     </form>
   );

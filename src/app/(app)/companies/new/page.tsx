@@ -1,12 +1,12 @@
-import { redirect } from "next/navigation";
+"use client";
+
+import { clientPage, redirect } from "@/lib/runtime";
 import { PageHeader } from "@/components/page";
-import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { createClient, getCurrentUser } from "@/lib/supabase/client";
 import { canChooseSalesContact, getOptions, getSalesPeople } from "@/lib/data";
 import { CompanyForm } from "../company-form";
 
-export const metadata = { title: "New company · Pipeline CRM" };
-
-export default async function NewCompanyPage() {
+async function NewCompanyPage() {
   const user = (await getCurrentUser())!;
   if (user.role === "viewer") redirect("/companies");
   const supabase = await createClient();
@@ -24,3 +24,5 @@ export default async function NewCompanyPage() {
     </div>
   );
 }
+
+export default clientPage(NewCompanyPage, "New company");

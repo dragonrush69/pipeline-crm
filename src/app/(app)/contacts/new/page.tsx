@@ -1,12 +1,12 @@
-import { redirect } from "next/navigation";
+"use client";
+
+import { clientPage, redirect } from "@/lib/runtime";
 import { PageHeader } from "@/components/page";
-import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { createClient, getCurrentUser } from "@/lib/supabase/client";
 import { UUID, canChooseSalesContact, getOptions, getSalesPeople } from "@/lib/data";
 import { ContactForm } from "../contact-form";
 
-export const metadata = { title: "New contact · Pipeline CRM" };
-
-export default async function NewContactPage({ searchParams }: { searchParams: Promise<{ company?: string }> }) {
+async function NewContactPage({ searchParams }: { searchParams: Promise<{ company?: string }> }) {
   const user = (await getCurrentUser())!;
   if (user.role === "viewer") redirect("/contacts");
   const { company } = await searchParams;
@@ -22,7 +22,7 @@ export default async function NewContactPage({ searchParams }: { searchParams: P
       <PageHeader
         title="New contact"
         subtitle={fromCompany ? `for ${fromCompany.name}` : undefined}
-        back={fromCompany ? { href: `/companies/${fromCompany.id}#contacts`, label: fromCompany.name } : { href: "/contacts", label: "Contacts" }}
+        back={fromCompany ? { href: `/companies/view?id=${fromCompany.id}#contacts`, label: fromCompany.name } : { href: "/contacts", label: "Contacts" }}
       />
       <ContactForm
         contact={{ company_id: fromCompany?.id }}
@@ -32,8 +32,10 @@ export default async function NewContactPage({ searchParams }: { searchParams: P
         chooseSalesContact={canChooseSalesContact(user)}
         currentSalesContact={user.fullName ?? user.email}
         returnToCompany={!!fromCompany}
-        cancelHref={fromCompany ? `/companies/${fromCompany.id}#contacts` : "/contacts"}
+        cancelHref={fromCompany ? `/companies/view?id=${fromCompany.id}#contacts` : "/contacts"}
       />
     </div>
   );
 }
+
+export default clientPage(NewContactPage, "New contact");

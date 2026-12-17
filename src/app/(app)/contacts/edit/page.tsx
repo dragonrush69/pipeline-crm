@@ -1,13 +1,13 @@
-import { notFound, redirect } from "next/navigation";
+"use client";
+
+import { clientPage, notFound, redirect } from "@/lib/runtime";
 import { PageHeader } from "@/components/page";
-import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { createClient, getCurrentUser } from "@/lib/supabase/client";
 import { UUID, canChooseSalesContact, canEdit, getOptions, getSalesPeople } from "@/lib/data";
 import { personName } from "@/lib/domain/records";
-import { ContactForm } from "../../contact-form";
+import { ContactForm } from "../contact-form";
 
-export const metadata = { title: "Edit contact · Pipeline CRM" };
-
-export default async function EditContactPage({ params }: { params: Promise<{ id: string }> }) {
+async function EditContactPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const user = (await getCurrentUser())!;
@@ -25,10 +25,10 @@ export default async function EditContactPage({ params }: { params: Promise<{ id
   if (!contact) notFound();
   const sources = await getOptions(supabase, "lead_source", contact.source_id);
   const owner = contact.owner as unknown as { full_name: string | null; email: string } | null;
-  if (!canEdit(user, contact)) redirect(`/contacts/${id}`);
+  if (!canEdit(user, contact)) redirect(`/contacts/view?id=${id}`);
   return (
     <div className="space-y-6">
-      <PageHeader title={`Edit ${personName(contact)}`} back={{ href: `/contacts/${id}`, label: personName(contact) }} />
+      <PageHeader title={`Edit ${personName(contact)}`} back={{ href: `/contacts/view?id=${id}`, label: personName(contact) }} />
       <ContactForm
         contact={contact}
         companies={companies ?? []}
@@ -36,8 +36,10 @@ export default async function EditContactPage({ params }: { params: Promise<{ id
         salesPeople={salesPeople}
         chooseSalesContact={canChooseSalesContact(user)}
         currentSalesContact={owner?.full_name ?? owner?.email ?? ""}
-        cancelHref={`/contacts/${id}`}
+        cancelHref={`/contacts/view?id=${id}`}
       />
     </div>
   );
 }
+
+export default clientPage(EditContactPage, "Edit contact");

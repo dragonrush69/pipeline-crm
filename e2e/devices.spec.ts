@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { hasSidebar, isPhone, isTouch, press, signInAs } from "./helpers";
+import { hasSidebar, isPhone, isTouch, press, signInAs, loaded } from "./helpers";
 
 test("[F-061] [F-064] navigation fits the device", async ({ page }, info) => {
   await signInAs(page, "rep");
@@ -59,6 +59,7 @@ for (const [name, path] of [["sign-in", "/login"], ["Summary", "/"]] as const) {
   test(`[F-061] the ${name} page has no serious accessibility problems`, async ({ page }) => {
     if (path === "/") await signInAs(page, "rep");
     else await page.goto(path);
+    await loaded(page);
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
     const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
     expect(serious.map((v) => `${v.id}: ${v.help}`)).toEqual([]);

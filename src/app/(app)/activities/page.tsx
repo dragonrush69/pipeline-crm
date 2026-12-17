@@ -1,20 +1,21 @@
+"use client";
+
+import { clientPage } from "@/lib/runtime";
 import Link from "next/link";
 import { Empty, PageHeader } from "@/components/page";
 import { buttonClass, inputClass } from "@/components/styles";
 import { ACTIVITY_ICON } from "@/components/tracking/quick-log";
-import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { createClient, getCurrentUser } from "@/lib/supabase/client";
 import { getTimeZone } from "@/lib/time-zone";
 import { ACTIVITY_SELECT, personLabel, type ActivityRow } from "@/lib/tracking";
 import { ACTIVITY_LABEL, ACTIVITY_TYPES } from "@/lib/domain/activities";
 import { formatWhen, zonedToUtc, addDays } from "@/lib/domain/time";
 import { cn } from "@/lib/utils";
 
-export const metadata = { title: "Activities · Pipeline CRM" };
-
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** F-042: my recent activities, filtered by type and date. */
-export default async function ActivitiesPage({ searchParams }: { searchParams: Promise<{ type?: string; from?: string; to?: string; view?: string }> }) {
+async function ActivitiesPage({ searchParams }: { searchParams: Promise<{ type?: string; from?: string; to?: string; view?: string }> }) {
   const user = (await getCurrentUser())!;
   const params = await searchParams;
   const type = (ACTIVITY_TYPES as readonly string[]).includes(params.type ?? "") ? params.type! : "";
@@ -85,9 +86,9 @@ export default async function ActivitiesPage({ searchParams }: { searchParams: P
           {rows.map((a) => {
             const Icon = ACTIVITY_ICON[a.type];
             const record = a.contact
-              ? { href: `/contacts/${a.contact.id}`, label: `${a.contact.first_name} ${a.contact.last_name}`.trim() }
+              ? { href: `/contacts/view?id=${a.contact.id}`, label: `${a.contact.first_name} ${a.contact.last_name}`.trim() }
               : a.company
-                ? { href: `/companies/${a.company.id}`, label: a.company.name }
+                ? { href: `/companies/view?id=${a.company.id}`, label: a.company.name }
                 : null;
             return (
               <li key={a.id} className="flex gap-4 p-5" data-testid="activity">
@@ -117,3 +118,5 @@ export default async function ActivitiesPage({ searchParams }: { searchParams: P
     </div>
   );
 }
+
+export default clientPage(ActivitiesPage, "Activities");

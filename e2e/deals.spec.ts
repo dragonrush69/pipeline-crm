@@ -1,10 +1,10 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { press, signInAs, smallTapTargets } from "./helpers";
+import { press, signInAs, smallTapTargets, recordUrl, loaded } from "./helpers";
 
 // Tests run in parallel against one database: deals made here are worth $0 so seeded totals stay put.
 const tag = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-const BLUEBIRD_DEAL = "/deals/70000000-0000-0000-0000-000000000002";
+const BLUEBIRD_DEAL = "/deals/view/?id=70000000-0000-0000-0000-000000000002";
 
 async function newCompany(page: Page, info: TestInfo, name: string) {
   await page.goto("/companies/new");
@@ -157,12 +157,14 @@ test("[F-032] a deal can be dragged to another stage", async ({ page }, info) =>
 
   const handle = page.getByRole("button", { name: `Drag "${name}"` });
   const target = page.getByRole("region", { name: "Negotiation column" });
+  await handle.scrollIntoViewIfNeeded();
   const from = (await handle.boundingBox())!;
   const to = (await target.boundingBox())!;
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
   await page.mouse.move(from.x + 40, from.y + 20, { steps: 5 });
-  await page.mouse.move(to.x + to.width / 2, to.y + 60, { steps: 15 });
+  // Columns run the full height of the board, so drop level with where the card started.
+  await page.mouse.move(to.x + to.width / 2, from.y + from.height / 2, { steps: 15 });
   await page.mouse.up();
   await expect(page.getByTestId("board-message")).toContainText("Moved to Negotiation.");
   await expect(target.getByTestId("deal-card").filter({ hasText: name })).toBeVisible();
@@ -172,14 +174,14 @@ test("[F-036] winning a deal makes the company and its contacts Customers", asyn
   await signInAs(page, "rep");
   const company = `Win ${tag()}`;
   await newCompany(page, info, company);
-  const companyUrl = page.url().split("?")[0];
+  const companyUrl = recordUrl(page);
   await page.goto("/contacts/new");
   await page.getByLabel("First name").fill("Wendy");
   await page.getByLabel("Last name").fill(company);
   await page.getByLabel("Company", { exact: true }).selectOption({ label: company });
   await press(page, page.getByRole("button", { name: "Create contact" }), info);
   await expect(page.getByText("Contact created.")).toBeVisible();
-  const contactUrl = page.url().split("?")[0];
+  const contactUrl = recordUrl(page);
   await expect(page.getByTestId("party-badge")).toHaveText("Prospect");
 
   await page.goto(companyUrl);
@@ -208,7 +210,7 @@ test("[F-012] a qualified lead becomes a deal and leaves the Leads list", async 
   await page.getByLabel("Phone").fill("+1 646 555 0177");
   await press(page, page.getByRole("button", { name: "Add lead" }), info);
   await expect(page.getByText("Lead added.")).toBeVisible();
-  const leadUrl = page.url().split("?")[0];
+  const leadUrl = recordUrl(page);
 
   await expect(page.getByRole("link", { name: "Open a deal" })).toHaveCount(0);
   await press(page, page.getByRole("button", { name: "Move to Qualified" }), info);
@@ -238,11 +240,13 @@ test("[F-074] admins set up the sales steps for each stage", async ({ page }, in
   await signInAs(page, "admin");
   await page.goto("/options#sales-steps");
   const negotiation = page.getByRole("region", { name: "Negotiation steps" });
-  await expect(negotiation.getByTestId("step-row")).toHaveCount(3);
+  await expect(negotiation.getByTestId("step-row").first()).toBeVisible();
+  const before = await negotiation.getByTestId("step-row").count(); // includes steps retired by earlier runs
   const label = `Legal review ${tag()}`;
   await negotiation.getByLabel("New step for Negotiation").fill(label);
   await press(page, negotiation.getByRole("button", { name: "Add step" }), info);
   await expect(page.getByText(`Added "${label}".`)).toBeVisible();
+  await expect(negotiation.getByTestId("step-row")).toHaveCount(before + 1);
   const row = page.getByRole("region", { name: "Negotiation steps" }).getByTestId("step-row").filter({ has: page.locator(`input[value="${label}"]`) });
   await press(page, row.getByRole("button", { name: "Retire" }), info);
   await expect(page.getByText(`"${label}" is retired.`)).toBeVisible();
@@ -252,7 +256,7 @@ test("[F-003] a viewer can see the board but not change it", async ({ page }) =>
   await signInAs(page, "viewer");
   await page.goto("/deals");
   await expect(page.getByTestId("deal-card").filter({ hasText: "Acme fleet tracking" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "New deal" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "New deal", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Move "/ })).toHaveCount(0);
   await page.goto(BLUEBIRD_DEAL);
   await expect(page.getByRole("button", { name: "Mark as won" })).toHaveCount(0);
@@ -268,6 +272,7 @@ for (const [name, path] of [
     await signInAs(page, "rep");
     await page.goto(path);
     await expect(page.locator("main h1")).toBeVisible();
+    await loaded(page);
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
     expect(await smallTapTargets(page)).toEqual([]);

@@ -1,9 +1,12 @@
+"use client";
+
+import { clientPage } from "@/lib/runtime";
 import Link from "next/link";
 import { Plus, Snowflake } from "lucide-react";
 import { PageHeader } from "@/components/page";
 import { ButtonLink } from "@/components/ui-kit";
 import { buttonClass, selectClass } from "@/components/styles";
-import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { createClient, getCurrentUser } from "@/lib/supabase/client";
 import { UUID, canEdit, getOptions, getSalesPeople } from "@/lib/data";
 import { DEAL_SELECT, getStages, getSteps, getTicked, type DealRow } from "@/lib/deals";
 import { getTimeZone } from "@/lib/time-zone";
@@ -13,12 +16,10 @@ import { personLabel } from "@/lib/tracking";
 import { cn } from "@/lib/utils";
 import { Board, type BoardDeal } from "./board";
 
-export const metadata = { title: "Deals · Pipeline CRM" };
-
 type Params = { owner?: string; close?: string; cold?: string };
 
 /** F-032 / F-034 / F-037 / F-044: the pipeline board with totals and filters. */
-export default async function DealsPage({ searchParams }: { searchParams: Promise<Params> }) {
+async function DealsPage({ searchParams }: { searchParams: Promise<Params> }) {
   const user = (await getCurrentUser())!;
   const params = await searchParams;
   const owner = params.owner && UUID.test(params.owner) ? params.owner : "";
@@ -149,3 +150,5 @@ export default async function DealsPage({ searchParams }: { searchParams: Promis
     </div>
   );
 }
+
+export default clientPage(DealsPage, "Deals");

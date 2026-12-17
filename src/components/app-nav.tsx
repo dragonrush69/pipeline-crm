@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { supabase } from "@/lib/supabase/client";
 import { useEffect, useState } from "react";
 import { CalendarCheck, ChevronsLeft, ChevronsRight, LogOut, Menu, MoreHorizontal, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -53,7 +54,12 @@ export function AppNav({ isAdmin }: { isAdmin: boolean }) {
     ));
 
   const signOut = (compact: boolean) => (
-    <form action="/auth/signout" method="post">
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        supabase().auth.signOut({ scope: "local" }); // the layout then returns to sign-in
+      }}
+    >
       <button
         type="submit"
         className={cn(

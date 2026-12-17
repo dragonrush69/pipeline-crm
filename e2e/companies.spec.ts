@@ -1,5 +1,5 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { press, signInAs } from "./helpers";
+import { loaded, press, signInAs, recordUrl } from "./helpers";
 
 const unique = (prefix: string) => `${prefix} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
@@ -9,7 +9,7 @@ async function createCompany(page: Page, info: TestInfo, name: string, size?: st
   if (size) await page.getByLabel("Company size").selectOption({ label: size });
   await press(page, page.getByRole("button", { name: "Create company" }), info);
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
-  return page.url().split("?")[0];
+  return recordUrl(page);
 }
 
 async function addContactFromCompany(page: Page, info: TestInfo, firstName: string) {
@@ -94,6 +94,7 @@ test("[F-023] linking a contact from another company asks before moving them", a
 test("[F-025] [F-022] a manager picks the Sales Contact from their own team", async ({ page }) => {
   await signInAs(page, "manager");
   await page.goto("/companies/new");
+  await loaded(page);
   const options = await page.getByLabel("Sales Contact").locator("option").allTextContents();
   expect(options.join("|")).toContain("Dan Rep · Sales Rep");
   expect(options.join("|")).toContain("Sam Second · Sales Rep");
@@ -149,7 +150,7 @@ test("[F-071] an admin adds a sales person, who shows as invited", async ({ page
 test("[F-063] form fields and dropdowns on the company page are big enough to tap", async ({ page }, info) => {
   test.skip(info.project.name === "laptop", "touch devices only");
   await signInAs(page, "rep");
-  await page.goto("/companies/20000000-0000-0000-0000-000000000001");
+  await page.goto("/companies/view/?id=20000000-0000-0000-0000-000000000001");
   const box = await page.getByLabel("Link an existing contact").boundingBox();
   expect(box!.height).toBeGreaterThanOrEqual(44);
   await page.goto("/companies/new");

@@ -1,17 +1,18 @@
+"use client";
+
+import { clientPage } from "@/lib/runtime";
 import Link from "next/link";
 import { Card, Notice, PageHeader } from "@/components/page";
 import { FormMessage } from "@/components/ui-kit";
 import { TaskForm } from "@/components/tracking/task-form";
 import { TaskList } from "@/components/tracking/task-list";
 import { TRACKING_MESSAGES } from "@/components/tracking/tracking-section";
-import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { createClient, getCurrentUser } from "@/lib/supabase/client";
 import { getSalesPeople } from "@/lib/data";
 import { getTimeZone } from "@/lib/time-zone";
 import { TASK_SELECT, type TaskRow } from "@/lib/tracking";
 import { groupTasks } from "@/lib/domain/tasks";
 import { cn } from "@/lib/utils";
-
-export const metadata = { title: "Tasks · Pipeline CRM" };
 
 const GROUPS = [
   { key: "overdue", title: "Overdue" },
@@ -20,7 +21,7 @@ const GROUPS = [
 ] as const;
 
 /** F-050 / F-051: My tasks, grouped into Overdue, Today, Upcoming and Done. Managers can see their team's. */
-export default async function TasksPage({ searchParams }: { searchParams: Promise<{ view?: string; ok?: string; error?: string }> }) {
+async function TasksPage({ searchParams }: { searchParams: Promise<{ view?: string; ok?: string; error?: string }> }) {
   const user = (await getCurrentUser())!;
   const { view, ok, error } = await searchParams;
   const canSeeTeam = user.role === "manager" || user.role === "admin";
@@ -103,3 +104,5 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
     </div>
   );
 }
+
+export default clientPage(TasksPage, "Tasks");

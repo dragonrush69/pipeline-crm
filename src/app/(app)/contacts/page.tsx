@@ -1,3 +1,6 @@
+"use client";
+
+import { clientPage } from "@/lib/runtime";
 import Link from "next/link";
 import { Plus, Search } from "lucide-react";
 import { Empty, PageHeader } from "@/components/page";
@@ -6,10 +9,8 @@ import { PartyBadge } from "@/components/badges";
 import { contactSearchFilter } from "@/lib/data";
 import { cn } from "@/lib/utils";
 import { inputClass } from "@/components/styles";
-import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { createClient, getCurrentUser } from "@/lib/supabase/client";
 import { personName, searchTerm } from "@/lib/domain/records";
-
-export const metadata = { title: "Contacts · Pipeline CRM" };
 
 interface Row {
   id: string;
@@ -29,7 +30,7 @@ const TYPES = [
 ] as const;
 
 /** F-021 / F-015: the Contacts list, searchable by name, email or company, filtered by Prospect or Customer. */
-export default async function ContactsPage({ searchParams }: { searchParams: Promise<{ q?: string; type?: string }> }) {
+async function ContactsPage({ searchParams }: { searchParams: Promise<{ q?: string; type?: string }> }) {
   const user = (await getCurrentUser())!;
   const { q, type: rawType } = await searchParams;
   const type = rawType === "prospect" || rawType === "customer" ? rawType : "";
@@ -95,7 +96,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
                 {rows.map((r) => (
                   <tr key={r.id} className="hover:bg-slate-50">
                     <td className="px-5 py-2">
-                      <Link href={`/contacts/${r.id}`} className="flex min-h-11 flex-col justify-center font-semibold text-slate-900 hover:underline">
+                      <Link href={`/contacts/view?id=${r.id}`} className="flex min-h-11 flex-col justify-center font-semibold text-slate-900 hover:underline">
                         {personName(r)}
                         {r.job_title && <span className="text-sm font-normal text-slate-500">{r.job_title}</span>}
                       </Link>
@@ -112,7 +113,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
           <ul className="space-y-3 md:hidden">
             {rows.map((r) => (
               <li key={r.id}>
-                <Link href={`/contacts/${r.id}`} className="block rounded-2xl border border-slate-200 bg-white p-5 active:bg-slate-50">
+                <Link href={`/contacts/view?id=${r.id}`} className="block rounded-2xl border border-slate-200 bg-white p-5 active:bg-slate-50">
                   <p className="flex items-start justify-between gap-3 text-lg font-semibold text-slate-900">{personName(r)} <PartyBadge type={r.type} className="shrink-0" /></p>
                   <p className="text-sm text-slate-600">{[r.job_title, r.company?.name].filter(Boolean).join(" · ") || "No company"}</p>
                   {r.email && <p className="mt-2 truncate text-sm text-slate-700">{r.email}</p>}
@@ -125,3 +126,5 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
     </div>
   );
 }
+
+export default clientPage(ContactsPage, "Contacts");

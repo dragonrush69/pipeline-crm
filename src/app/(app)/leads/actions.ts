@@ -1,8 +1,5 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { action, redirect, revalidatePath } from "@/lib/runtime";
+import { createClient } from "@/lib/supabase/client";
 import { fieldErrors, formValues, friendlyError } from "@/lib/domain/records";
 import { leadSchema, similarCompanies, statusChangeSchema } from "@/lib/domain/leads";
 import { UUID, findDuplicates } from "@/lib/data";
@@ -11,7 +8,7 @@ import type { FormState } from "../companies/actions";
 const FIELDS = ["firstName", "lastName", "jobTitle", "email", "phone", "companyId", "newCompanyName", "sourceId", "ownerId", "notes"] as const;
 
 /** F-010 / F-013: add a lead (a Prospect contact at New, D-024), optionally creating its company. */
-export async function saveLead(_prev: FormState, formData: FormData): Promise<FormState> {
+async function _saveLead(_prev: FormState, formData: FormData): Promise<FormState> {
   const values = formValues(formData, FIELDS);
   const parsed = leadSchema.safeParse(values);
   if (!parsed.success) return { errors: fieldErrors(parsed.error), message: "Please fix the highlighted fields.", values };
@@ -71,14 +68,14 @@ export async function saveLead(_prev: FormState, formData: FormData): Promise<Fo
 
   revalidatePath("/leads");
   revalidatePath("/contacts");
-  redirect(`/contacts/${lead.id}?ok=lead&next=lead#next-step`);
+  redirect(`/contacts/view?id=${lead.id}&ok=lead&next=lead#next-step`);
 }
 
 /** F-011: move a lead to another status. Unqualified needs a reason. */
-export async function setLeadStatus(formData: FormData) {
+async function _setLeadStatus(formData: FormData) {
   const id = String(formData.get("id"));
   if (!UUID.test(id)) redirect("/leads");
-  const back = `/contacts/${id}`;
+  const back = `/contacts/view?id=${id}`;
   const parsed = statusChangeSchema.safeParse(formValues(formData, ["status", "reasonId", "notes"]));
   if (!parsed.success) redirect(`${back}?error=${encodeURIComponent(parsed.error.issues[0].message)}#lead-status`);
   const s = parsed.data;
@@ -98,3 +95,7 @@ export async function setLeadStatus(formData: FormData) {
   revalidatePath("/leads");
   redirect(`${back}?ok=status#lead-status`);
 }
+
+// Browser versions of the save functions (D-029).
+export const saveLead = action(_saveLead);
+export const setLeadStatus = action(_setLeadStatus);

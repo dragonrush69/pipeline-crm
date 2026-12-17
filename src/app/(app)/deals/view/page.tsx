@@ -1,5 +1,7 @@
+"use client";
+
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { clientPage, notFound } from "@/lib/runtime";
 import { Building2, CalendarClock, Check, Pencil, Trophy, User } from "lucide-react";
 import { Card, Notice, PageHeader } from "@/components/page";
 import { ButtonLink, FormMessage, SubmitButton } from "@/components/ui-kit";
@@ -7,7 +9,7 @@ import { inputClass, selectClass } from "@/components/styles";
 import { ConfidenceBadge, DealFlag, StageBadge } from "@/components/badges";
 import { TRACKING_MESSAGES, TrackingSection } from "@/components/tracking/tracking-section";
 import { TaskForm } from "@/components/tracking/task-form";
-import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { createClient, getCurrentUser } from "@/lib/supabase/client";
 import { UUID, canEdit, getOptions } from "@/lib/data";
 import { DEAL_SELECT, getStages, getSteps, getTicked, type DealRow } from "@/lib/deals";
 import { getTimeZone } from "@/lib/time-zone";
@@ -18,8 +20,6 @@ import { personLabel } from "@/lib/tracking";
 import { cn } from "@/lib/utils";
 import { moveDealForm, toggleStep, updateForecast } from "../actions";
 import { ConfidencePicker } from "../deal-form";
-
-export const metadata = { title: "Deal · Pipeline CRM" };
 
 const MESSAGES: Record<string, string> = {
   created: "Deal created.",
@@ -34,7 +34,7 @@ const dateLabel = (d: string) =>
   new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
 
 /** F-031 – F-037: the deal page. */
-export default async function DealPage({
+async function DealPage({
   params,
   searchParams,
 }: {
@@ -77,7 +77,7 @@ export default async function DealPage({
   const taskByStep = new Map((stepTasks ?? []).map((t) => [t.sales_step_id as string, t]));
   const flag = closeFlag({ expectedClose: deal.expected_close_date, pushes: deal.close_date_pushes, kind: stage.kind }, today);
   const contactName = deal.contact ? personName(deal.contact) : null;
-  const returnTo = `/deals/${deal.id}`;
+  const returnTo = `/deals/view?id=${deal.id}`;
 
   return (
     <div className="space-y-6">
@@ -91,7 +91,7 @@ export default async function DealPage({
           </span>
         }
         back={{ href: "/deals", label: "Deals" }}
-        action={editable && <ButtonLink href={`/deals/${deal.id}/edit`} variant="secondary"><Pencil className="size-4" aria-hidden /> Edit</ButtonLink>}
+        action={editable && <ButtonLink href={`/deals/edit?id=${deal.id}`} variant="secondary"><Pencil className="size-4" aria-hidden /> Edit</ButtonLink>}
       />
       {ok && MESSAGES[ok] && <Notice>{MESSAGES[ok]}</Notice>}
       {moved && <Notice>{moved}</Notice>}
@@ -227,11 +227,11 @@ export default async function DealPage({
           <dl className="space-y-4">
             <div>
               <dt className="text-sm font-medium text-slate-500">Company</dt>
-              <dd>{deal.company ? <Link href={`/companies/${deal.company.id}`} className="inline-flex min-h-11 items-center gap-2 font-semibold underline"><Building2 className="size-4" aria-hidden />{deal.company.name}</Link> : "—"}</dd>
+              <dd>{deal.company ? <Link href={`/companies/view?id=${deal.company.id}`} className="inline-flex min-h-11 items-center gap-2 font-semibold underline"><Building2 className="size-4" aria-hidden />{deal.company.name}</Link> : "—"}</dd>
             </div>
             <div>
               <dt className="text-sm font-medium text-slate-500">Main contact</dt>
-              <dd>{deal.contact ? <Link href={`/contacts/${deal.contact.id}`} className="inline-flex min-h-11 items-center gap-2 font-semibold underline"><User className="size-4" aria-hidden />{contactName}</Link> : "—"}</dd>
+              <dd>{deal.contact ? <Link href={`/contacts/view?id=${deal.contact.id}`} className="inline-flex min-h-11 items-center gap-2 font-semibold underline"><User className="size-4" aria-hidden />{contactName}</Link> : "—"}</dd>
             </div>
             <div>
               <dt className="text-sm font-medium text-slate-500">Sales Contact</dt>
@@ -322,7 +322,9 @@ export default async function DealPage({
         </div>
       )}
 
-      <TrackingSection user={user} dealId={deal.id} returnTo={returnTo} name={contactName ?? deal.company?.name ?? deal.name} editable={editable} log={log} next={next} />
+      {await TrackingSection({ user: user, dealId: deal.id, returnTo: returnTo, name: contactName ?? deal.company?.name ?? deal.name, editable: editable, log: log, next: next })}
     </div>
   );
 }
+
+export default clientPage(DealPage, "Deal");

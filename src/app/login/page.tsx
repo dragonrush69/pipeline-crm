@@ -1,9 +1,12 @@
+"use client";
+
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { signInForTesting, signInWithGoogle } from "./actions";
-import { TimeZoneSync } from "@/components/time-zone-sync";
+import { supabase } from "@/lib/supabase/client";
 
 const MESSAGES: Record<string, string> = {
   access: "Access not granted. Ask your administrator for an invitation.",
@@ -12,16 +15,51 @@ const MESSAGES: Record<string, string> = {
   credentials: "Those test credentials didn't work.",
 };
 
-export const metadata = { title: "Sign in · Pipeline CRM" };
+/** Test sign-in only exists in local builds made for testing (it is left out of the Pages build entirely),
+ *  and even then only works on this computer (S-12). */
+const TEST_BUILD = process.env.NEXT_PUBLIC_ENABLE_TEST_LOGIN === "true";
+const testLoginAllowed = () => TEST_BUILD && ["localhost", "127.0.0.1"].includes(window.location.hostname);
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { error } = await searchParams;
-  const message = error ? (MESSAGES[error] ?? MESSAGES.google) : null;
-  const testLogin = process.env.ENABLE_TEST_LOGIN === "true";
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
+function Login() {
+  const router = useRouter();
+  const error = useSearchParams().get("error");
+  const [message, setMessage] = useState<string | null>(error ? (MESSAGES[error] ?? MESSAGES.google) : null);
+  const [testLogin, setTestLogin] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    document.title = "Sign in · Pipeline CRM";
+    setTestLogin(testLoginAllowed());
+  }, []);
+
+  /** F-001: Google sign-in; Supabase sends the user back to /auth/callback. */
+  async function google() {
+    setBusy(true);
+    const { error: e } = await supabase().auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}${basePath}/auth/callback/` },
+    });
+    if (e) {
+      setBusy(false);
+      setMessage(MESSAGES.google);
+    }
+  }
+
+  async function signInForTesting(formData: FormData) {
+    if (!testLoginAllowed()) return;
+    const { error: e } = await supabase().auth.signInWithPassword({
+      email: String(formData.get("email") ?? ""),
+      password: String(formData.get("password") ?? ""),
+    });
+    if (e) return setMessage(MESSAGES.credentials);
+    await supabase().rpc("log_event", { p_action: "sign_in", p_details: { method: "test" } });
+    router.replace("/");
+  }
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-slate-100 p-4">
-      <TimeZoneSync />
       <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
         <div className="mb-8 flex items-center gap-3">
           <span className="flex size-12 items-center justify-center rounded-2xl bg-slate-900 text-amber-400">
@@ -38,13 +76,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </p>
         )}
 
-        <form action={signInWithGoogle} className="mt-8">
-          <Button type="submit" size="lg" className="h-14 w-full rounded-2xl bg-slate-900 text-base hover:bg-slate-800">
+        <div className="mt-8">
+          <Button type="button" onClick={google} disabled={busy} size="lg" className="h-14 w-full rounded-2xl bg-slate-900 text-base hover:bg-slate-800">
             <GoogleMark /> Sign in with Google
           </Button>
-        </form>
+        </div>
 
-        {testLogin && (
+        {TEST_BUILD && testLogin && (
           <form action={signInForTesting} className="mt-8 space-y-3 border-t border-dashed border-slate-200 pt-6" data-testid="test-login">
             <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">Local testing only</p>
             <div className="space-y-1">
@@ -62,6 +100,14 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         )}
       </div>
     </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense>
+      <Login />
+    </Suspense>
   );
 }
 
