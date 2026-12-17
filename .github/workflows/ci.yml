@@ -27,7 +27,7 @@ jobs:
       - run: npm test
       - name: Dependency audit (S-41)
         run: npm audit --omit=dev --audit-level=high
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: unit-results, path: test-results/unit.json, if-no-files-found: ignore }
 
@@ -65,7 +65,7 @@ jobs:
       - run: npx playwright install --with-deps chromium webkit
       - name: End-to-end tests (laptop, iPad landscape, iPad portrait, phone)
         run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: integration-results
