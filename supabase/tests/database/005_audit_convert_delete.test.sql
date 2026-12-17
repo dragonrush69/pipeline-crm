@@ -4,7 +4,7 @@ create extension if not exists pgtap with schema extensions;
 select plan(14);
 
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003"}'; -- rep Riley
+set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003"}'; -- rep Dan
 
 -- Audit (F-090)
 insert into public.companies (id, name) values ('40000000-0000-0000-0000-000000000001', 'Audited Co');
@@ -61,7 +61,7 @@ set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000004"}';
 select throws_ok($$ select public.soft_delete_record('companies', '40000000-0000-0000-0000-000000000001') $$,
   '42501', null, '[F-092] a rep cannot delete someone else''s record');
 
-set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003"}'; -- owner Riley
+set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003"}'; -- owner Dan
 select public.soft_delete_record('companies', '40000000-0000-0000-0000-000000000001');
 select is((select count(*)::int from public.companies where id = '40000000-0000-0000-0000-000000000001'), 0,
   '[F-092] a deleted record disappears from view');

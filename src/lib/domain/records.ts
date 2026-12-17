@@ -85,6 +85,12 @@ export function friendlyError(message: string | undefined, code?: string): strin
   if (/only admins can change prospect/i.test(m)) return "Only admins can change Prospect or Customer.";
   if (/contacts_lead_contact_method/i.test(m)) return "A lead needs an email or a phone number.";
   if (/contacts_unqualified_reason/i.test(m)) return "Pick a reason the lead is unqualified.";
+  if (/only a qualified lead/i.test(m)) return "Only a qualified lead can become a deal.";
+  if (/pick or add a company for this deal/i.test(m)) return "Pick a company for this deal.";
+  if (/contact must belong to its company/i.test(m)) return "The contact must work at the deal's company.";
+  if (/can't use that (contact|company)|is not available/i.test(m)) return "You can't use that record.";
+  if (/loss reason is required/i.test(m)) return "Pick why the deal was lost.";
+  if (/sales steps belong to open stages/i.test(m)) return "Sales steps can only go on open stages.";
   if (code === "23505") return "That already exists.";
   if (code === "23503") return "It's in use, so it can't be removed. Retire it instead.";
   if (code === "42501" || /row-level security/i.test(m)) return "You don't have permission to do that.";

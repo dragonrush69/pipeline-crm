@@ -12,6 +12,7 @@ import type { LeadStatus } from "@/lib/domain/leads";
 import { unlinkContact } from "../../companies/actions";
 import { LeadStatusCard } from "./lead-status";
 import { TRACKING_MESSAGES, TrackingSection } from "@/components/tracking/tracking-section";
+import { DealsCard } from "@/components/deals-card";
 
 export const metadata = { title: "Contact · Pipeline CRM" };
 
@@ -132,6 +133,8 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
           )}
         </Card>
       </div>
+
+      <DealsCard contactId={c.id} />
 
       <TrackingSection
         user={user}

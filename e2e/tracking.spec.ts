@@ -45,7 +45,7 @@ test("[F-043] [F-040] [F-041] a new lead gets a next step, then a logged call", 
   await expect(timeline.getByTestId("timeline-activity").first()).toContainText(`Call with ${first}`);
   await expect(timeline.getByTestId("timeline-activity").first()).toContainText("Left voicemail");
   await expect(timeline.getByTestId("timeline-activity").first()).toContainText("15 min");
-  await expect(timeline.getByTestId("timeline-activity").first()).toContainText("Riley Rep");
+  await expect(timeline.getByTestId("timeline-activity").first()).toContainText("Dan Rep");
   await expect(timeline.getByTestId("timeline-event")).toContainText(["Added as a lead"]);
 });
 
@@ -109,11 +109,11 @@ test("[F-051] My tasks are grouped into Overdue, Today and Upcoming", async ({ p
 
 test("[F-050] [F-003] a manager can assign a task to a rep", async ({ page }, info) => {
   await signInAs(page, "manager");
-  const title = `For Riley ${tag()}`;
+  const title = `For Dan ${tag()}`;
   await page.goto("/tasks");
   await press(page, page.getByText("New task", { exact: true }), info);
   await page.getByLabel("Task", { exact: true }).fill(title);
-  await page.getByLabel("Assigned to").selectOption({ label: "Riley Rep" });
+  await page.getByLabel("Assigned to").selectOption({ label: "Dan Rep" });
   await press(page, page.getByRole("button", { name: "Add task" }), info);
   await expect(page.getByText("Task added.")).toBeVisible();
   await expect(page.getByTestId("group-upcoming")).not.toContainText(title); // not the manager's own

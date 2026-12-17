@@ -1,11 +1,11 @@
 -- [F-010] [F-011] [F-013] [F-015] [F-072] [F-073] Leads as prospect contacts.
--- Seed: Riley's leads Avery (new), Sofia (contacted), Ben (qualified), Priya (unqualified); Sam's lead Leo (new).
+-- Seed: Dan's leads Avery (new), Sofia (contacted), Ben (qualified), Priya (unqualified); Sam's lead Leo (new).
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(20);
 
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003"}'; -- rep Riley
+set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003"}'; -- rep Dan
 
 -- Lists (F-072, F-073)
 select results_eq($$ select label from public.option_values where list_key = 'lead_source' order by position $$,
@@ -60,7 +60,7 @@ select throws_ok($$ update public.contacts set lead_status = 'new' where id = '5
   '23514', null, '[F-015] a customer can''t be put back into the leads list');
 
 -- Duplicates (F-013)
-set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003"}'; -- Riley
+set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003"}'; -- Dan
 select results_eq($$ select full_name, owner_name, can_open from public.find_duplicate_contacts('LEO@park.example') $$,
   $$ values ('Leo Park', 'Sam Second', false) $$,
   '[F-013] duplicates are found across the team, ignoring case, without opening others'' records');

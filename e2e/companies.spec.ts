@@ -25,7 +25,7 @@ test("[F-020] [F-025] [F-024] the Companies list shows size, Sales Contact and p
   await page.goto("/companies?q=Acme");
   const row = page.locator("tr, li").filter({ hasText: "Acme Logistics" }).filter({ visible: true }).first();
   await expect(row).toContainText("51–200");
-  await expect(row).toContainText("Riley Rep");
+  await expect(row).toContainText("Dan Rep");
   await expect(row).toContainText("Pat Lee");
 });
 
@@ -33,7 +33,7 @@ test("[F-020] [F-070] [F-025] a rep creates a company and is its Sales Contact",
   await signInAs(page, "rep");
   const name = unique("Rep Co");
   await page.goto("/companies/new");
-  await expect(page.getByLabel("Sales Contact")).toHaveValue("Riley Rep");
+  await expect(page.getByLabel("Sales Contact")).toHaveValue("Dan Rep");
   await page.getByLabel("Company name").fill(name);
   await page.getByLabel("Company size").selectOption({ label: "11–50" });
   await page.getByLabel("Website").fill("example.com");
@@ -42,7 +42,7 @@ test("[F-020] [F-070] [F-025] a rep creates a company and is its Sales Contact",
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   const details = page.getByRole("region", { name: "Details" });
   await expect(details).toContainText("11–50 people");
-  await expect(details).toContainText("Riley Rep");
+  await expect(details).toContainText("Dan Rep");
   await expect(details.getByRole("link", { name: "example.com" })).toHaveAttribute("href", "https://example.com");
 });
 
@@ -95,7 +95,7 @@ test("[F-025] [F-022] a manager picks the Sales Contact from their own team", as
   await signInAs(page, "manager");
   await page.goto("/companies/new");
   const options = await page.getByLabel("Sales Contact").locator("option").allTextContents();
-  expect(options.join("|")).toContain("Riley Rep · Sales Rep");
+  expect(options.join("|")).toContain("Dan Rep · Sales Rep");
   expect(options.join("|")).toContain("Sam Second · Sales Rep");
   expect(options.join("|")).not.toContain("Wes West"); // other team
   expect(options.join("|")).not.toContain("Vic Viewer"); // not a sales role

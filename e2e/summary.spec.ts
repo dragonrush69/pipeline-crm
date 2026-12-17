@@ -6,8 +6,8 @@ test("[F-052] [F-051] the Summary shows the rep's own figures, with overdue in r
   const overdue = page.getByTestId("tile-overdue");
   await expect(overdue).toContainText("1");
   await expect(overdue.locator("span").first()).toHaveClass(/text-red-700/);
-  await expect(page.getByTestId("tile-deals")).toContainText("$48,000");
-  await expect(page.getByTestId("tile-deals")).toContainText("$24,000 weighted"); // F-034: Proposal = 50%
+  await expect(page.getByTestId("tile-deals")).toContainText("$66,500");
+  await expect(page.getByTestId("tile-deals")).toContainText("$28,625 weighted"); // F-034: Proposal 50% + Discovery 25%
 });
 
 test("[F-052] Next up lists overdue tasks first with what they relate to", async ({ page }) => {
@@ -27,7 +27,7 @@ test("[F-052] reps have no team toggle; managers can switch to their team", asyn
   await expect(page.getByTestId("tile-deals")).toContainText("Open deals · $0");
   await press(page, page.getByRole("tab", { name: "My team" }), info);
   await expect(page).toHaveURL(/view=team/);
-  await expect(page.getByTestId("tile-deals")).toContainText("$48,000"); // Riley's deal, via the team rule (F-003)
+  await expect(page.getByTestId("tile-deals")).toContainText("$66,500"); // Dan's deal, via the team rule (F-003)
 });
 
 test("[F-002] [F-003] only admins can open Settings", async ({ page }) => {

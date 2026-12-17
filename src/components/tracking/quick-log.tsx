@@ -8,7 +8,7 @@ import { ActivityForm } from "./activity-form";
 export const ACTIVITY_ICON = { call: Phone, email: Mail, meeting: Users, note: StickyNote } as const;
 
 /** F-040: big Call / Email / Meeting / Note buttons; the chosen one opens its form. */
-export function QuickLog(props: { active?: ActivityType; contactId?: string; companyId?: string; returnTo: string; name: string; now: string }) {
+export function QuickLog(props: { active?: ActivityType; contactId?: string; companyId?: string; dealId?: string; returnTo: string; name: string; now: string }) {
   const subject: Record<ActivityType, string> = {
     call: `Call with ${props.name}`,
     email: `Email to ${props.name}`,
@@ -43,6 +43,7 @@ export function QuickLog(props: { active?: ActivityType; contactId?: string; com
             type={props.active}
             contactId={props.contactId}
             companyId={props.companyId}
+            dealId={props.dealId}
             returnTo={props.returnTo}
             defaultSubject={subject[props.active]}
             now={props.now}

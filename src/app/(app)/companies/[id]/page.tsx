@@ -7,6 +7,7 @@ import { selectClass } from "@/components/styles";
 import { PartyBadge } from "@/components/badges";
 import { PartyTypeForm } from "@/components/party-type-form";
 import { TRACKING_MESSAGES, TrackingSection } from "@/components/tracking/tracking-section";
+import { DealsCard } from "@/components/deals-card";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { UUID, canEdit } from "@/lib/data";
 import { personName } from "@/lib/domain/records";
@@ -203,6 +204,8 @@ export default async function CompanyPage({
           </Card>
         </div>
       </div>
+
+      <DealsCard companyId={company.id} newHref={editable ? `/deals/new?company=${company.id}` : undefined} />
 
       <TrackingSection
         user={user}

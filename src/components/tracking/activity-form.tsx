@@ -11,6 +11,7 @@ export function ActivityForm(props: {
   type: ActivityType;
   contactId?: string;
   companyId?: string;
+  dealId?: string;
   returnTo: string;
   defaultSubject: string;
   now: string;
@@ -25,6 +26,7 @@ export function ActivityForm(props: {
       <input type="hidden" name="returnTo" value={props.returnTo} />
       {props.contactId && <input type="hidden" name="contactId" value={props.contactId} />}
       {props.companyId && <input type="hidden" name="companyId" value={props.companyId} />}
+      {props.dealId && <input type="hidden" name="dealId" value={props.dealId} />}
       <h3 className="text-lg font-bold text-slate-900">Log a {label.toLowerCase()}</h3>
       <FormMessage message={state.message} />
       <div className="grid gap-4 md:grid-cols-2">

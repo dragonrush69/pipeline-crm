@@ -10,21 +10,24 @@ import { activitySchema, dueLocal, safeReturnTo, taskSchema } from "@/lib/domain
 import { zonedToUtc } from "@/lib/domain/time";
 import type { FormState } from "../companies/actions";
 
-/** The record a form is about: a contact or a company (leads are contacts, D-024). */
+/** The record a form is about: a deal, contact or company (leads are contacts, D-024). */
 function about(formData: FormData) {
-  const contactId = String(formData.get("contactId") ?? "");
-  const companyId = String(formData.get("companyId") ?? "");
-  return {
-    contact_id: UUID.test(contactId) ? contactId : null,
-    company_id: UUID.test(companyId) ? companyId : null,
+  const id = (k: string) => {
+    const v = String(formData.get(k) ?? "");
+    return UUID.test(v) ? v : null;
   };
+  const deal = id("dealId");
+  // On a deal, the database fills in its contact and company.
+  return deal ? { deal_id: deal } : { contact_id: id("contactId"), company_id: id("companyId") };
 }
+const aboutSomething = (t: ReturnType<typeof about>) => Object.values(t).some(Boolean);
 
 function refresh(returnTo: string) {
   revalidatePath(returnTo);
   revalidatePath("/leads");
   revalidatePath("/tasks");
   revalidatePath("/activities");
+  revalidatePath("/deals");
   revalidatePath("/");
 }
 
@@ -33,7 +36,7 @@ export async function logActivity(_prev: FormState, formData: FormData): Promise
   const values = formValues(formData, ["type", "subject", "details", "outcome", "occurredAt", "duration"]);
   const returnTo = safeReturnTo(String(formData.get("returnTo") ?? ""));
   const target = about(formData);
-  if (!returnTo || (!target.contact_id && !target.company_id)) return { message: "Something went wrong. Please reload the page.", values };
+  if (!returnTo || !aboutSomething(target)) return { message: "Something went wrong. Please reload the page.", values };
 
   const parsed = activitySchema.safeParse(values);
   if (!parsed.success) return { errors: fieldErrors(parsed.error), message: "Please fix the highlighted fields.", values };
@@ -65,13 +68,16 @@ export async function addTask(_prev: FormState, formData: FormData): Promise<For
   const t = parsed.data;
   const local = dueLocal(t);
   const tz = await getTimeZone();
+  const target = about(formData);
+  const stepId = String(formData.get("salesStepId") ?? "");
 
   const supabase = await createClient();
   const { error } = await supabase.from("tasks").insert({
     title: t.title,
     due_at: local ? zonedToUtc(local, tz).toISOString() : null,
     priority: t.priority,
-    ...about(formData),
+    ...target,
+    ...("deal_id" in target && UUID.test(stepId) ? { sales_step_id: stepId } : {}),
     ...(t.assigneeId ? { owner_id: t.assigneeId } : {}),
   });
   if (error) return { message: friendlyError(error.message, error.code), values };

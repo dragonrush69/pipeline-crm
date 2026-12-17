@@ -1,12 +1,12 @@
 -- [F-040] [F-041] [F-043] [F-044] [F-050] [F-075] Tracking.
--- Seed: Riley (…03) owns Avery (…601, new, no task), Sofia (…602, contacted, task due in 3 days), Ben (…603, at Bluebird, last activity 20 days ago).
--- Sam (…04) owns Leo (…605). Manager (…02) is on Riley's team.
+-- Seed: Dan (…03) owns Avery (…601, new, no task), Sofia (…602, contacted, task due in 3 days), Ben (…603, at Bluebird, last activity 20 days ago).
+-- Sam (…04) owns Leo (…605). Manager (…02) is on Dan's team.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(24);
 
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003"}'; -- Riley
+set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003"}'; -- Dan
 
 -- Logging (F-040)
 select lives_ok($$ insert into public.activities (type, subject, contact_id) values ('call', 'Rep call', '60000000-0000-0000-0000-000000000003') $$,
@@ -26,7 +26,7 @@ select lives_ok($$ insert into public.activities (type, subject, contact_id) val
   '[F-040] a manager logs a meeting on a rep''s lead');
 select lives_ok($$ update public.activities set logged_by = '10000000-0000-0000-0000-000000000003' where subject = 'Manager meeting' $$,
   '[F-040] updating who logged it is allowed but ignored');
-set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003"}'; -- Riley
+set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003"}'; -- Dan
 select results_eq($$ select owner_id, logged_by from public.activities where subject = 'Manager meeting' $$,
   $$ values ('10000000-0000-0000-0000-000000000003'::uuid, '10000000-0000-0000-0000-000000000002'::uuid) $$,
   '[F-040] [F-041] the rep sees the manager''s meeting on their lead, credited to the manager');
@@ -71,7 +71,7 @@ select is((select public.going_cold(c) from public.contacts c where id = '600000
   '[F-044] [F-075] a longer window changes who is going cold');
 
 -- Timeline (F-041)
-set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003"}'; -- Riley
+set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003"}'; -- Dan
 update public.contacts set lead_status = 'unqualified',
   unqualified_reason_id = (select id from public.option_values where list_key = 'unqualified_reason' and label = 'No need')
  where id = '60000000-0000-0000-0000-000000000001';

@@ -21,7 +21,7 @@ begin
   for u in select * from (values
     ('10000000-0000-0000-0000-000000000001'::uuid, 'admin@example.test',   'Alex Admin'),
     ('10000000-0000-0000-0000-000000000002'::uuid, 'manager@example.test', 'Morgan Manager'),
-    ('10000000-0000-0000-0000-000000000003'::uuid, 'rep@example.test',     'Riley Rep'),
+    ('10000000-0000-0000-0000-000000000003'::uuid, 'rep@example.test',     'Dan Rep'),
     ('10000000-0000-0000-0000-000000000004'::uuid, 'rep2@example.test',    'Sam Second'),
     ('10000000-0000-0000-0000-000000000005'::uuid, 'viewer@example.test',  'Vic Viewer'),
     ('10000000-0000-0000-0000-000000000006'::uuid, 'west@example.test',    'Wes West')
@@ -39,7 +39,7 @@ begin
   end loop;
 end $$;
 
--- A little sample data owned by Riley Rep so the screens aren't empty.
+-- A little sample data owned by Dan Rep so the screens aren't empty.
 set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003","role":"authenticated"}';
 
 insert into public.companies (id, name, industry, owner_id) values
@@ -95,7 +95,7 @@ insert into public.tasks (title, due_at, priority, company_id, owner_id) values
   ('Chase signed NDA', now() - interval '1 day', 'normal',
    '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003');
 
--- Leads are Prospect contacts at a lead stage (D-024). Riley's:
+-- Leads are Prospect contacts at a lead stage (D-024). Dan's:
 set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003","role":"authenticated"}';
 insert into public.contacts (id, first_name, last_name, job_title, email, phone, company_id, lead_status, source_id, owner_id, created_at)
 select v.id::uuid, v.first_name, v.last_name, v.job_title, v.email, v.phone, v.company_id::uuid, v.status::public.lead_stage,
@@ -125,7 +125,7 @@ set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000001","r
 update public.companies set type = 'customer' where id = '20000000-0000-0000-0000-000000000003';
 update public.contacts  set type = 'customer' where id = '50000000-0000-0000-0000-000000000005';
 
--- Activity and next steps (F-040, F-043, F-044), logged by Riley.
+-- Activity and next steps (F-040, F-043, F-044), logged by Dan.
 set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003","role":"authenticated"}';
 insert into public.activities (type, subject, details, outcome, duration_minutes, occurred_at, contact_id) values
   ('call', 'Intro call', 'Runs two shops, interested in a pilot for spring.', 'Interested', 20, now() - interval '2 days', '60000000-0000-0000-0000-000000000002'),
@@ -137,3 +137,33 @@ insert into public.tasks (title, due_at, priority, contact_id) values
   ('Send pricing to Sofia', now() + interval '3 days', 'high', '60000000-0000-0000-0000-000000000002'),
   ('Book a demo with Ben', now() + interval '5 days', 'normal', '60000000-0000-0000-0000-000000000003'),
   ('Renewal reminder for Pat', now() + interval '7 days', 'normal', '50000000-0000-0000-0000-000000000001');
+
+-- Deals (F-031, F-035): Dan's Acme deal gets its contact and a ticked step; a quiet Bluebird deal.
+set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003","role":"authenticated"}';
+update public.deals set contact_id = '50000000-0000-0000-0000-000000000001', notes = 'Fleet of 120 vans across the Bay Area.',
+       close_confidence = 'high'
+ where name = 'Acme fleet tracking';
+insert into public.deal_steps (deal_id, step_id)
+select d.id, s.id from public.deals d, public.sales_steps s join public.pipeline_stages p on p.id = s.stage_id
+ where d.name = 'Acme fleet tracking' and p.name = 'Proposal' and s.label = 'Proposal drafted';
+insert into public.tasks (title, due_at, deal_id, sales_step_id)
+select 'Proposal sent', now() + interval '2 days', d.id, s.id
+  from public.deals d, public.sales_steps s join public.pipeline_stages p on p.id = s.stage_id
+ where d.name = 'Acme fleet tracking' and p.name = 'Proposal' and s.label = 'Proposal sent';
+insert into public.deals (id, name, company_id, contact_id, value, stage_id, expected_close_date, created_at)
+select '70000000-0000-0000-0000-000000000002', 'Bluebird clinic scheduling', '20000000-0000-0000-0000-000000000002',
+       '50000000-0000-0000-0000-000000000004', 18500, id, current_date + 5, now() - interval '30 days'
+  from public.pipeline_stages where name = 'Discovery';
+
+-- Sam won Summit last month.
+set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000004","role":"authenticated"}';
+insert into public.deals (name, company_id, contact_id, value, stage_id, expected_close_date)
+select 'Summit seasonal staff rota', '20000000-0000-0000-0000-000000000003', '50000000-0000-0000-0000-000000000005', 26000, id, current_date - 20
+  from public.pipeline_stages where name = 'Closed Won';
+
+-- Bluebird's close date has slipped twice and confidence dropped (F-037).
+set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003","role":"authenticated"}';
+update public.deals set expected_close_date = current_date + 10 where id = '70000000-0000-0000-0000-000000000002';
+update public.deals set expected_close_date = current_date + 30 where id = '70000000-0000-0000-0000-000000000002';
+update public.deals set expected_close_date = current_date + 60, close_confidence = 'low' where id = '70000000-0000-0000-0000-000000000002';
+

@@ -117,3 +117,52 @@ export async function setGoingColdDays(formData: FormData) {
   revalidatePath("/");
   back({ ok: `Leads now go cold after ${days} ${days === 1 ? "day" : "days"}.` }, "going-cold");
 }
+
+// F-074: sales steps (stage checklists).
+const STEP_ANCHOR = "sales-steps";
+
+export async function addStep(formData: FormData) {
+  const supabase = await adminClient();
+  const stageId = String(formData.get("stageId"));
+  const parsed = optionLabelSchema.safeParse(formData.get("label"));
+  if (!parsed.success) back({ error: parsed.error.issues[0].message }, STEP_ANCHOR);
+  const { data: last } = await supabase.from("sales_steps").select("position").eq("stage_id", stageId).order("position", { ascending: false }).limit(1).maybeSingle();
+  const { error } = await supabase.from("sales_steps").insert({ stage_id: stageId, label: parsed.data, position: (last?.position ?? 0) + 1 });
+  if (error) back({ error: error.code === "23505" ? `"${parsed.data}" is already a step in that stage.` : friendlyError(error.message, error.code) }, STEP_ANCHOR);
+  back({ ok: `Added "${parsed.data}".` }, STEP_ANCHOR);
+}
+
+export async function renameStep(formData: FormData) {
+  const supabase = await adminClient();
+  const parsed = optionLabelSchema.safeParse(formData.get("label"));
+  if (!parsed.success) back({ error: parsed.error.issues[0].message }, STEP_ANCHOR);
+  const { error } = await supabase.from("sales_steps").update({ label: parsed.data }).eq("id", String(formData.get("id")));
+  if (error) back({ error: error.code === "23505" ? `"${parsed.data}" is already a step in that stage.` : friendlyError(error.message, error.code) }, STEP_ANCHOR);
+  back({ ok: `Renamed to "${parsed.data}". Deals that already ticked it keep the old name.` }, STEP_ANCHOR);
+}
+
+export async function moveStep(formData: FormData) {
+  const supabase = await adminClient();
+  const id = String(formData.get("id"));
+  const direction = formData.get("direction") === "up" ? -1 : 1;
+  const { data: step } = await supabase.from("sales_steps").select("stage_id").eq("id", id).single();
+  const { data: steps } = await supabase.from("sales_steps").select("id").eq("stage_id", step?.stage_id ?? "").order("position").order("label");
+  const order = (steps ?? []).map((s) => s.id);
+  const i = order.indexOf(id);
+  const j = i + direction;
+  if (i < 0 || j < 0 || j >= order.length) back({}, STEP_ANCHOR);
+  [order[i], order[j]] = [order[j], order[i]];
+  for (const [n, stepId] of order.entries()) {
+    const { error } = await supabase.from("sales_steps").update({ position: n + 1 }).eq("id", stepId);
+    if (error) back({ error: friendlyError(error.message, error.code) }, STEP_ANCHOR);
+  }
+  back({}, STEP_ANCHOR);
+}
+
+export async function setStepActive(formData: FormData) {
+  const supabase = await adminClient();
+  const active = formData.get("active") === "true";
+  const { data, error } = await supabase.from("sales_steps").update({ is_active: active }).eq("id", String(formData.get("id"))).select("label").single();
+  if (error) back({ error: friendlyError(error.message, error.code) }, STEP_ANCHOR);
+  back({ ok: active ? `"${data.label}" is back on the checklist.` : `"${data.label}" is retired. Deals that already ticked it keep it.` }, STEP_ANCHOR);
+}

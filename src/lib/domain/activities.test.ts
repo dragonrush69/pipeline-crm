@@ -37,7 +37,12 @@ describe("tasks and next steps", () => {
   test("[F-040] forms only send people back to our own pages", () => {
     expect(safeReturnTo("/contacts/60000000-0000-0000-0000-000000000002")).toBe("/contacts/60000000-0000-0000-0000-000000000002");
     expect(safeReturnTo("/tasks")).toBe("/tasks");
+    expect(safeReturnTo("/deals/70000000-0000-0000-0000-000000000002")).toBe("/deals/70000000-0000-0000-0000-000000000002");
     expect(safeReturnTo("https://evil.example")).toBeNull();
     expect(safeReturnTo("//evil.example/contacts/x")).toBeNull();
   });
+});
+
+test("[F-012] [F-043] a new deal suggests booking a discovery meeting", () => {
+  expect(suggestNextStep("deal", "Ben", "2026-12-17")).toEqual({ title: "Book a discovery meeting with Ben", dueDate: "2026-12-21" });
 });

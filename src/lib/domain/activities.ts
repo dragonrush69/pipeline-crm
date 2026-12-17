@@ -42,10 +42,11 @@ export function dueLocal(t: Pick<TaskInput, "dueDate" | "dueTime">): string | nu
 }
 
 /** F-043: a sensible next step after each kind of activity, due in working days. */
-export function suggestNextStep(after: ActivityType | "lead", firstName: string, today: string): { title: string; dueDate: string } {
+export function suggestNextStep(after: ActivityType | "lead" | "deal", firstName: string, today: string): { title: string; dueDate: string } {
   const who = firstName.trim() || "them";
-  const plan: Record<ActivityType | "lead", [string, number]> = {
+  const plan: Record<ActivityType | "lead" | "deal", [string, number]> = {
     lead: [`First contact with ${who}`, 1],
+    deal: [`Book a discovery meeting with ${who}`, 2],
     call: [`Follow up with ${who}`, 2],
     email: [`Check for a reply from ${who}`, 3],
     meeting: [`Send ${who} a recap`, 1],
@@ -58,5 +59,5 @@ export function suggestNextStep(after: ActivityType | "lead", firstName: string,
 /** Where a tracking form may send the user back to (only our own record pages). */
 export function safeReturnTo(path: string | null | undefined): string | null {
   if (!path) return null;
-  return /^\/(contacts|companies)\/[0-9a-f-]{36}$|^\/(tasks|activities)$/i.test(path) ? path : null;
+  return /^\/(contacts|companies|deals)\/[0-9a-f-]{36}$|^\/(tasks|activities)$/i.test(path) ? path : null;
 }

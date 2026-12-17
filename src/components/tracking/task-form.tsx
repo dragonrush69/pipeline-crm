@@ -11,12 +11,14 @@ import type { SalesPerson } from "@/lib/data";
 export function TaskForm(props: {
   contactId?: string;
   companyId?: string;
+  dealId?: string;
   returnTo: string;
   defaultTitle?: string;
   defaultDate?: string;
   submitLabel: string;
   cancel?: { href: string; label: string };
   assignees?: SalesPerson[];
+  salesStepId?: string;
 }) {
   const [state, action] = useActionState<FormState, FormData>(addTask, {});
   const e = state.errors ?? {};
@@ -26,6 +28,8 @@ export function TaskForm(props: {
       <input type="hidden" name="returnTo" value={props.returnTo} />
       {props.contactId && <input type="hidden" name="contactId" value={props.contactId} />}
       {props.companyId && <input type="hidden" name="companyId" value={props.companyId} />}
+      {props.dealId && <input type="hidden" name="dealId" value={props.dealId} />}
+      {props.salesStepId && <input type="hidden" name="salesStepId" value={props.salesStepId} />}
       <FormMessage message={state.message} />
       <Field label="Task" name="title" error={e.title}>
         {(a) => <input {...a} name="title" defaultValue={v("title", props.defaultTitle)} className={inputClass} />}

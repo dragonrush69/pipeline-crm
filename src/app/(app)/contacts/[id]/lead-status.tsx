@@ -1,6 +1,6 @@
-import { Check } from "lucide-react";
+import { Check, Handshake } from "lucide-react";
 import { Card } from "@/components/page";
-import { SubmitButton } from "@/components/ui-kit";
+import { ButtonLink, SubmitButton } from "@/components/ui-kit";
 import { inputClass, selectClass } from "@/components/styles";
 import { LEAD_STATUS_LABEL, daysAgo, type LeadStatus } from "@/lib/domain/leads";
 import type { Option } from "@/lib/data";
@@ -62,9 +62,14 @@ export function LeadStatusCard(props: {
         )}
 
         {props.status === "qualified" && (
-          <p className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-            Qualified. The next step is to open a deal; that arrives with the Deals screens.
-          </p>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-3">
+            <p className="text-emerald-900">Qualified. The next step is to open a deal.</p>
+            {props.editable && (
+              <ButtonLink href={`/deals/new?lead=${props.id}`}>
+                <Handshake className="size-4" aria-hidden /> Open a deal
+              </ButtonLink>
+            )}
+          </div>
         )}
 
         {props.status === "unqualified" ? (

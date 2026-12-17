@@ -5,6 +5,8 @@ import { FormMessage, SubmitButton } from "@/components/ui-kit";
 import { inputClass, buttonClass, selectClass } from "@/components/styles";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
+import { getStages, getSteps } from "@/lib/deals";
+import { SalesStepsCard } from "./sales-steps";
 import { addOption, cancelInvitation, setGoingColdDays, inviteSalesPerson, moveOption, renameOption, setOptionActive, setUserActive } from "./actions";
 
 export const metadata = { title: "Miscellaneous options · Pipeline CRM" };
@@ -13,7 +15,7 @@ const LISTS = [
   { key: "company_size", title: "Company size", hint: "Number of people. Used on company records.", example: "e.g. 5,001+" },
   { key: "lead_source", title: "Lead sources", hint: "Where a lead or contact came from.", example: "e.g. Trade show" },
   { key: "unqualified_reason", title: "Unqualified reasons", hint: "Why a lead was ruled out. Picked when marking a lead Unqualified.", example: "e.g. Too small" },
-  { key: "loss_reason", title: "Deal loss reasons", hint: "Why a deal was lost. Used once the Deals screens arrive.", example: "e.g. Timing" },
+  { key: "loss_reason", title: "Deal loss reasons", hint: "Why a deal was lost. Picked when marking a deal Lost.", example: "e.g. Timing" },
 ] as const;
 const ROLE_LABEL: Record<string, string> = { rep: "Sales Rep", manager: "Sales Manager" };
 
@@ -24,12 +26,14 @@ export default async function OptionsPage({ searchParams }: { searchParams: Prom
   const { ok, error } = await searchParams;
   const supabase = await createClient();
 
-  const [options, people, invites, teams, setting] = await Promise.all([
+  const [options, people, invites, teams, setting, stages, steps] = await Promise.all([
     supabase.from("option_values").select("id, list_key, label, position, is_active").order("position"),
     supabase.from("profiles").select("id, full_name, email, role, is_active, team:teams(name)").in("role", ["rep", "manager"]).order("full_name"),
     supabase.from("invitations").select("id, full_name, email, role, team:teams(name)").is("accepted_at", null).in("role", ["rep", "manager"]).order("created_at"),
     supabase.from("teams").select("id, name").order("name"),
     supabase.from("app_settings").select("value").eq("key", "going_cold_days").maybeSingle(),
+    getStages(supabase),
+    getSteps(supabase, true),
   ]);
 
   return (
@@ -39,7 +43,7 @@ export default async function OptionsPage({ searchParams }: { searchParams: Prom
       <FormMessage message={error} />
 
       <nav aria-label="Sections" className="flex flex-wrap gap-2">
-        {[...LISTS.map((l) => ({ href: `#${l.key}`, label: l.title })), { href: "#going-cold", label: "Going cold" }, { href: "#sales-people", label: "Sales people" }].map((l) => (
+        {[...LISTS.map((l) => ({ href: `#${l.key}`, label: l.title })), { href: "#sales-steps", label: "Sales steps" }, { href: "#going-cold", label: "Going cold" }, { href: "#sales-people", label: "Sales people" }].map((l) => (
           <a key={l.href} href={l.href} className="inline-flex min-h-11 items-center rounded-full border border-slate-200 bg-white px-4 font-semibold text-slate-700 hover:bg-slate-50">
             {l.label}
           </a>
@@ -102,6 +106,8 @@ export default async function OptionsPage({ searchParams }: { searchParams: Prom
           </div>
         );
       })}
+
+      <SalesStepsCard stages={stages} steps={steps} />
 
       <div id="going-cold" className="scroll-mt-24">
         <Card title="Going cold">

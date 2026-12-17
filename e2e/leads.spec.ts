@@ -51,7 +51,7 @@ test("[F-010] [F-015] [F-020] a rep adds a lead with a new company", async ({ pa
   await addLead(page, info, { first: `Nia${t}`, email: `nia-${t}@example.test`, newCompany: company, source: "Event" });
   await expect(page.getByTestId("party-badge").first()).toHaveText("Prospect");
   await expect(page.getByTestId("lead-status-badge")).toHaveText("New");
-  await expect(page.getByRole("region", { name: "Contact details" })).toContainText("Riley Rep");
+  await expect(page.getByRole("region", { name: "Contact details" })).toContainText("Dan Rep");
   await expect(page.getByRole("region", { name: "Contact details" })).toContainText("Event");
   await press(page, page.getByRole("region", { name: "Company" }).getByRole("link", { name: company }), info);
   await expect(page.getByRole("heading", { name: company, level: 1 })).toBeVisible();

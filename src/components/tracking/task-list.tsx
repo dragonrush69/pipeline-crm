@@ -13,7 +13,9 @@ export function TaskList(props: { tasks: TaskRow[]; tz: string; now: Date; userI
         const due = t.due_at ? new Date(t.due_at) : null;
         const overdue = t.status === "open" && !!due && due < props.now;
         const done = t.status === "done";
-        const record = t.contact
+        const record = t.deal
+          ? { href: `/deals/${t.deal.id}`, label: t.deal.name }
+          : t.contact
           ? { href: `/contacts/${t.contact.id}`, label: `${t.contact.first_name} ${t.contact.last_name}`.trim() }
           : t.company
             ? { href: `/companies/${t.company.id}`, label: t.company.name }

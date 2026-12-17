@@ -1,5 +1,5 @@
 -- [F-020] [F-023] [F-024] [F-025] [F-070] [F-071] Companies, customers and Miscellaneous Options.
--- Seed: Acme Logistics (Riley) with customers Pat (primary) and Chris; Dana has no company.
+-- Seed: Acme Logistics (Dan) with customers Pat (primary) and Chris; Dana has no company.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(20);
@@ -7,7 +7,7 @@ select plan(20);
 set local role authenticated;
 
 -- Options (F-070) -------------------------------------------------------------
-set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003"}'; -- rep Riley
+set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003"}'; -- rep Dan
 select results_eq($$ select label from public.option_values where list_key = 'company_size' order by position $$,
   array['1–10', '11–50', '51–200', '201–500', '501–1,000', '1,001+'],
   '[F-070] everyone sees the default company sizes in order');
@@ -26,7 +26,7 @@ select throws_ok($$ delete from public.option_values where label = '51–200' $$
 select lives_ok($$ update public.option_values set is_active = false where label = '1–10' $$,
   '[F-070] an admin can retire an option');
 
-set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003"}'; -- Riley
+set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003"}'; -- Dan
 select throws_ok($$ update public.companies set size_id = (select id from public.option_values where label = '1–10')
                     where name = 'Acme Logistics' $$, '23514', 'Pick a company size from the list',
   '[F-070] a retired option can''t be picked');
@@ -73,7 +73,7 @@ select throws_ok($$ update public.contacts set company_id = '20000000-0000-0000-
 
 -- Sales people (F-025, F-071) -------------------------------------------------
 select results_eq($$ select full_name from public.sales_people order by full_name $$,
-  array['Morgan Manager', 'Riley Rep', 'Sam Second', 'Wes West'],
+  array['Dan Rep', 'Morgan Manager', 'Sam Second', 'Wes West'],
   '[F-025] the Sales Contact picker lists active reps and managers only');
 
 set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000001"}'; -- admin

@@ -145,7 +145,7 @@ The source of truth for what the system does. **Every feature has an ID, and eve
 
 ### F-035 Sales steps (stage checklists) · Phase 1 · Planned
 - Each deal stage can have a **checklist of sales steps**, set up by admins (F-074). Example: Discovery: *Arrange discovery meeting · Meeting held · Needs confirmed*; Proposal: *Proposal drafted · Proposal sent · Proposal reviewed with client*.
-- On a deal, the current stage's steps show as a checklist. Ticking a step records **who and when**, and it appears on the timeline (F-041), e.g. "Proposal sent · Riley · 17 Dec".
+- On a deal, the current stage's steps show as a checklist. Ticking a step records **who and when**, and it appears on the timeline (F-041), e.g. "Proposal sent · Dan · 17 Dec".
 - A step can be given a **due date** and an assignee. It then appears in My Tasks (F-051) and shows as overdue if missed.
 - Each deal shows its progress, e.g. "Proposal · 2 of 3 steps". Steps don't block moving to the next stage, but unticked steps are listed when a deal moves on.
 - Changing a stage's steps doesn't change deals that already have ticked steps.

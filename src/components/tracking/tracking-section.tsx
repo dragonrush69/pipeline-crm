@@ -13,19 +13,21 @@ import { Timeline } from "./timeline";
 
 export const TRACKING_MESSAGES: Record<string, string> = {
   logged: "Activity logged.",
+  opened: "Deal opened.",
   task: "Task added.",
   done: "Task done.",
   reopened: "Task reopened.",
 };
 
 /**
- * F-040 – F-043 / F-050: the "what's happened and what's next" part of a contact or company page.
+ * F-040 – F-043 / F-050: the "what's happened and what's next" part of a deal, contact or company page.
  * Phone order: next step prompt, log buttons, tasks, timeline. Laptop: log + timeline beside tasks.
  */
 export async function TrackingSection(props: {
   user: CurrentUser;
   contactId?: string;
   companyId?: string;
+  dealId?: string;
   returnTo: string;
   name: string;
   editable: boolean;
@@ -36,14 +38,16 @@ export async function TrackingSection(props: {
   const tz = await getTimeZone();
   const now = new Date();
   const [data, assignees] = await Promise.all([
-    loadTracking(supabase, { contactId: props.contactId, companyId: props.companyId }),
+    loadTracking(supabase, { contactId: props.contactId, companyId: props.companyId, dealId: props.dealId }),
     props.editable && props.user.role !== "rep" ? getSalesPeople(supabase, props.user) : Promise.resolve([]),
   ]);
   const active = (ACTIVITY_TYPES as readonly string[]).includes(props.log ?? "") ? (props.log as ActivityType) : undefined;
-  const nextAfter = props.next === "lead" || (ACTIVITY_TYPES as readonly string[]).includes(props.next ?? "") ? (props.next as ActivityType | "lead") : undefined;
+  const nextAfter = props.next === "lead" || props.next === "deal" || (ACTIVITY_TYPES as readonly string[]).includes(props.next ?? "") ? (props.next as ActivityType | "lead" | "deal") : undefined;
   const firstName = props.name.split(" ")[0];
-  const suggestion = nextAfter ? suggestNextStep(nextAfter, props.contactId ? firstName : props.name, localDate(now, tz)) : undefined;
-  const about = { contactId: props.contactId, companyId: props.contactId ? undefined : props.companyId };
+  const suggestion = nextAfter ? suggestNextStep(nextAfter, props.contactId || props.dealId ? firstName : props.name, localDate(now, tz)) : undefined;
+  const about = props.dealId
+    ? { dealId: props.dealId }
+    : { contactId: props.contactId, companyId: props.contactId ? undefined : props.companyId };
 
   return (
     <>

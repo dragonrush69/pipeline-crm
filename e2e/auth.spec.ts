@@ -15,7 +15,7 @@ test("[F-001] an uninvited account sees 'access not granted'", async ({ page }) 
 test("[F-001] [F-052] an invited user signs in and lands on the Summary", async ({ page }) => {
   await signInAs(page, "rep");
   await expect(page.getByText("Today at a glance")).toBeVisible();
-  await expect(page.getByText("Welcome")).toContainText("Riley");
+  await expect(page.getByText("Welcome")).toContainText("Dan");
 });
 
 test("[F-001] signing out ends the session", async ({ page }, info) => {
