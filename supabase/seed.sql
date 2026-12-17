@@ -45,6 +45,42 @@ set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003","r
 insert into public.companies (id, name, industry, owner_id) values
   ('20000000-0000-0000-0000-000000000001', 'Acme Logistics', 'Transport', '10000000-0000-0000-0000-000000000003');
 
+update public.companies
+   set size_id = (select id from public.option_values where list_key = 'company_size' and label = '51–200'),
+       address = '120 Harbor Way, Oakland, CA 94607', website = 'https://acme.example'
+ where id = '20000000-0000-0000-0000-000000000001';
+
+insert into public.contacts (id, first_name, last_name, job_title, email, phone, company_id, owner_id) values
+  ('50000000-0000-0000-0000-000000000001', 'Pat', 'Lee', 'Head of Operations', 'pat.lee@acme.example',
+   '+1 510 555 0100', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003'),
+  ('50000000-0000-0000-0000-000000000002', 'Chris', 'Moreno', 'Fleet Manager', 'chris@acme.example',
+   null, '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003'),
+  ('50000000-0000-0000-0000-000000000003', 'Dana', 'Whitfield', 'Consultant', 'dana@whitfield.example',
+   null, null, '10000000-0000-0000-0000-000000000003');
+
+update public.companies set primary_contact_id = '50000000-0000-0000-0000-000000000001'
+ where id = '20000000-0000-0000-0000-000000000001';
+
+insert into public.companies (id, name, industry, address, size_id, owner_id) values
+  ('20000000-0000-0000-0000-000000000002', 'Bluebird Clinics', 'Healthcare', '48 Elm Street, Portland, OR 97205',
+   (select id from public.option_values where label = '11–50'), '10000000-0000-0000-0000-000000000003'),
+  ('20000000-0000-0000-0000-000000000003', 'Summit Outdoor Co', 'Retail', '900 Ridge Road, Denver, CO 80202',
+   (select id from public.option_values where label = '201–500'), '10000000-0000-0000-0000-000000000004');
+
+insert into public.contacts (id, first_name, last_name, job_title, email, company_id, owner_id) values
+  ('50000000-0000-0000-0000-000000000004', 'Morgan', 'Price', 'Practice Manager', 'morgan@bluebird.example',
+   '20000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000003');
+
+-- Sam's customer is added as Sam: you can only link customers to companies you can edit (F-023).
+set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000004","role":"authenticated"}';
+insert into public.contacts (id, first_name, last_name, job_title, email, company_id, owner_id) values
+  ('50000000-0000-0000-0000-000000000005', 'Taylor', 'Brooks', 'Buyer', 'taylor@summit.example',
+   '20000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000004');
+set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003","role":"authenticated"}';
+
+update public.companies set primary_contact_id = '50000000-0000-0000-0000-000000000004'
+ where id = '20000000-0000-0000-0000-000000000002';
+
 insert into public.leads (name, company_name, email, source, owner_id) values
   ('Jordan Blake', 'Northwind Foods', 'jordan@northwind.example', 'web', '10000000-0000-0000-0000-000000000003');
 

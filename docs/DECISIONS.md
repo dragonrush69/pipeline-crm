@@ -22,6 +22,10 @@ Each decision has an ID so later changes can reference it. To change one, add a 
 | D-015 | 2026-12-17 | **Local development** uses Colima (a free, lightweight Docker runtime) to run Supabase locally. Node.js 22 is installed with Homebrew. | Agreed |
 | D-016 | 2026-12-17 | **GitHub**: the repo is `dragonrush69/pipeline-crm` (private, personal account). It can move to an organisation later with GitHub's "Transfer ownership". | Agreed |
 | D-017 | 2026-12-17 | **Branch protection deferred**: it needs GitHub Pro on a private personal repo. Until then, CI still runs on every push and pull request, but merging with failing checks isn't blocked. **Revisit before go-live** or when a second developer joins. | Agreed |
+| D-018 | 2026-12-17 | **"Customers"** is the on-screen name for people at a company (the `contacts` table). | Agreed |
+| D-019 | 2026-12-17 | **Sales people sign in to the CRM.** A company's Sales Contact is its owner, so it also decides who can see the company. Adding a sales person under Miscellaneous Options invites them as a user. | Agreed |
+| D-020 | 2026-12-17 | **A customer belongs to at most one company at a time.** Moving a customer means unlinking and relinking. | Agreed |
+| D-021 | 2026-12-17 | **Dropdown choices are data, not code.** One `option_values` table holds every admin-managed list, starting with company size. | Agreed |
 
 ## Traceability: how you see the impact of a change
 

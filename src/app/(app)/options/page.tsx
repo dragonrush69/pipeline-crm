@@ -1,0 +1,171 @@
+import { redirect } from "next/navigation";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { Card, Notice, PageHeader } from "@/components/page";
+import { FormMessage, SubmitButton } from "@/components/ui-kit";
+import { inputClass, buttonClass, selectClass } from "@/components/styles";
+import { createClient, getCurrentUser } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
+import { addOption, cancelInvitation, inviteSalesPerson, moveOption, renameOption, setOptionActive, setUserActive } from "./actions";
+
+export const metadata = { title: "Miscellaneous options · Pipeline CRM" };
+
+const LISTS = [{ key: "company_size", title: "Company size", hint: "Number of people. Used on company records." }] as const;
+const ROLE_LABEL: Record<string, string> = { rep: "Sales Rep", manager: "Sales Manager" };
+
+/** F-070 / F-071: admin-only settings for dropdowns and sales people. */
+export default async function OptionsPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  const user = await getCurrentUser();
+  if (user?.role !== "admin") redirect("/");
+  const { ok, error } = await searchParams;
+  const supabase = await createClient();
+
+  const [options, people, invites, teams] = await Promise.all([
+    supabase.from("option_values").select("id, list_key, label, position, is_active").order("position"),
+    supabase.from("profiles").select("id, full_name, email, role, is_active, team:teams(name)").in("role", ["rep", "manager"]).order("full_name"),
+    supabase.from("invitations").select("id, full_name, email, role, team:teams(name)").is("accepted_at", null).in("role", ["rep", "manager"]).order("created_at"),
+    supabase.from("teams").select("id, name").order("name"),
+  ]);
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Miscellaneous options" subtitle="Dropdown choices and sales people. Only admins can change these." />
+      {ok && <Notice>{ok}</Notice>}
+      <FormMessage message={error} />
+
+      {LISTS.map((list) => {
+        const rows = (options.data ?? []).filter((o) => o.list_key === list.key);
+        return (
+          <div id={list.key} key={list.key} className="scroll-mt-24">
+            <Card title={list.title}>
+              <p className="-mt-2 mb-4 text-slate-500">{list.hint}</p>
+              <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+                {rows.map((o, i) => (
+                  <li key={o.id} className="flex flex-wrap items-center gap-2 p-3" data-testid="option-row">
+                    <form action={renameOption} className="flex min-w-0 flex-1 basis-56 items-center gap-2">
+                      <input type="hidden" name="id" value={o.id} />
+                      <input type="hidden" name="list" value={list.key} />
+                      <label className="sr-only" htmlFor={`opt-${o.id}`}>Option name</label>
+                      <input id={`opt-${o.id}`} name="label" defaultValue={o.label} className={cn(inputClass, !o.is_active && "text-slate-500 line-through")} />
+                      <SubmitButton variant="secondary">Save</SubmitButton>
+                    </form>
+                    {!o.is_active && <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-600">Retired</span>}
+                    <div className="flex items-center gap-1">
+                      <form action={moveOption}>
+                        <input type="hidden" name="id" value={o.id} />
+                        <input type="hidden" name="list" value={list.key} />
+                        <input type="hidden" name="direction" value="up" />
+                        <button type="submit" disabled={i === 0} aria-label={`Move ${o.label} up`} className={cn(buttonClass("secondary"), "px-0")}>
+                          <ArrowUp className="size-5" />
+                        </button>
+                      </form>
+                      <form action={moveOption}>
+                        <input type="hidden" name="id" value={o.id} />
+                        <input type="hidden" name="list" value={list.key} />
+                        <input type="hidden" name="direction" value="down" />
+                        <button type="submit" disabled={i === rows.length - 1} aria-label={`Move ${o.label} down`} className={cn(buttonClass("secondary"), "px-0")}>
+                          <ArrowDown className="size-5" />
+                        </button>
+                      </form>
+                      <form action={setOptionActive}>
+                        <input type="hidden" name="id" value={o.id} />
+                        <input type="hidden" name="list" value={list.key} />
+                        <input type="hidden" name="active" value={String(!o.is_active)} />
+                        <SubmitButton variant={o.is_active ? "danger" : "secondary"}>{o.is_active ? "Retire" : "Restore"}</SubmitButton>
+                      </form>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <form action={addOption} className="mt-4 flex flex-wrap items-end gap-2">
+                <input type="hidden" name="list" value={list.key} />
+                <div className="min-w-0 flex-1 basis-56">
+                  <label htmlFor={`add-${list.key}`} className="mb-1.5 block text-sm font-semibold text-slate-700">New option</label>
+                  <input id={`add-${list.key}`} name="label" placeholder="e.g. 5,001+" className={inputClass} />
+                </div>
+                <SubmitButton>Add option</SubmitButton>
+              </form>
+            </Card>
+          </div>
+        );
+      })}
+
+      <div id="sales-people" className="scroll-mt-24">
+        <Card title="Sales people">
+          <p className="-mt-2 mb-4 text-slate-500">
+            Sales people sign in with Google and can be picked as a company&apos;s Sales Contact. Adding someone sends them an invitation.
+          </p>
+          <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+            {(people.data ?? []).map((p) => {
+              const team = (p.team as unknown as { name: string } | null)?.name;
+              return (
+                <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4" data-testid="sales-person">
+                  <div className="min-w-0 flex-1 basis-56">
+                    <p className={cn("font-semibold text-slate-900", !p.is_active && "text-slate-500")}>{p.full_name ?? p.email}</p>
+                    <p className="truncate text-sm text-slate-500">{p.email}</p>
+                  </div>
+                  <span className="text-sm text-slate-600">{ROLE_LABEL[p.role]}{team ? ` · ${team}` : ""}</span>
+                  <span className={cn("rounded-full px-3 py-1 text-sm font-medium", p.is_active ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600")}>
+                    {p.is_active ? "Active" : "Deactivated"}
+                  </span>
+                  <form action={setUserActive}>
+                    <input type="hidden" name="id" value={p.id} />
+                    <input type="hidden" name="active" value={String(!p.is_active)} />
+                    <SubmitButton variant={p.is_active ? "danger" : "secondary"}>{p.is_active ? "Deactivate" : "Reactivate"}</SubmitButton>
+                  </form>
+                </li>
+              );
+            })}
+            {(invites.data ?? []).map((inv) => {
+              const team = (inv.team as unknown as { name: string } | null)?.name;
+              return (
+                <li key={inv.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4" data-testid="sales-person">
+                  <div className="min-w-0 flex-1 basis-56">
+                    <p className="font-semibold text-slate-900">{inv.full_name ?? inv.email}</p>
+                    <p className="truncate text-sm text-slate-500">{inv.email}</p>
+                  </div>
+                  <span className="text-sm text-slate-600">{ROLE_LABEL[inv.role]}{team ? ` · ${team}` : ""}</span>
+                  <span className="rounded-full bg-amber-50 px-3 py-1 text-sm font-medium text-amber-800">Invited</span>
+                  <form action={cancelInvitation}>
+                    <input type="hidden" name="id" value={inv.id} />
+                    <SubmitButton variant="secondary">Cancel invite</SubmitButton>
+                  </form>
+                </li>
+              );
+            })}
+          </ul>
+
+          <form action={inviteSalesPerson} className="mt-6 grid gap-4 rounded-xl bg-slate-50 p-4 md:grid-cols-2">
+            <h3 className="text-lg font-bold text-slate-900 md:col-span-2">Add a sales person</h3>
+            <div className="space-y-1.5">
+              <label htmlFor="sp-name" className="block text-sm font-semibold text-slate-700">Full name</label>
+              <input id="sp-name" name="fullName" autoComplete="off" className={inputClass} />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="sp-email" className="block text-sm font-semibold text-slate-700">Google email</label>
+              <input id="sp-email" name="email" type="email" inputMode="email" autoComplete="off" className={inputClass} />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="sp-role" className="block text-sm font-semibold text-slate-700">Role</label>
+              <select id="sp-role" name="role" defaultValue="rep" className={selectClass}>
+                <option value="rep">Sales Rep</option>
+                <option value="manager">Sales Manager</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="sp-team" className="block text-sm font-semibold text-slate-700">Team</label>
+              <select id="sp-team" name="teamId" className={selectClass}>
+                <option value="">No team</option>
+                {(teams.data ?? []).map((t) => (
+                  <option key={t.id} value={t.id}>{t.name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="md:col-span-2">
+              <SubmitButton>Send invitation</SubmitButton>
+            </div>
+          </form>
+        </Card>
+      </div>
+    </div>
+  );
+}

@@ -68,15 +68,37 @@ The source of truth for what the system does. **Every feature has an ID, and eve
 
 ---
 
-## Area 2 — Companies & contacts
+## Area 2 — Companies & customers
 
-### F-020 Companies · Phase 1 · Planned
-- A company has: name, website, industry, size, address, owner, and notes.
-- The company page shows its contacts, deals, activities and tasks.
+> On screen, people at a company are called **Customers** (D-018). In the database they're the `contacts` table.
 
-### F-021 Contacts · Phase 1 · Planned
-- A contact has: first name, last name, job title, email, phone, company, owner, and notes.
-- The contact page shows the contact's deals, activities and tasks.
+### F-020 Companies · Phase 1 · In progress
+- A company has: name (required), website, industry, **company size** (dropdown, F-070), address, **Sales Contact** (F-025), **Primary customer** (F-024) and notes.
+- The Companies list can be searched by name and shows each company's size, Sales Contact and primary customer. On a phone, the list shows as cards.
+- The company page shows its details, its linked customers, and (once built) its deals, activities and tasks.
+- Anyone who can write the company can edit it (F-003).
+
+### F-021 Customers · Phase 1 · In progress
+- A customer has: first name (required), last name, job title, email, phone, company, owner and notes. Email and phone are validated.
+- The Customers list can be searched by name, email or company. The customer page shows their details and their company.
+- A customer belongs to **at most one company at a time** (D-020).
+
+### F-023 Link and unlink customers · Phase 1 · In progress
+- From a company page, a user can **link** an existing customer (search by name or email) or **add a new customer** straight to the company.
+- A user can **unlink** a customer from the company. The customer record is kept; it just no longer belongs to that company.
+- Linking a customer who already belongs to another company moves them, after a confirmation that names the other company.
+- You can only link customers and companies you're allowed to edit, and you can't link to a company you can't see.
+
+### F-024 Primary customer · Phase 1 · In progress
+- A company can have one **Primary customer**, picked from the customers linked to it. It's shown first, with a "Primary" badge.
+- Only a customer linked to that company can be primary (the database enforces this).
+- Unlinking or deleting the primary customer clears the company's primary customer.
+
+### F-025 Sales Contact · Phase 1 · In progress
+- Every company has a **Sales Contact**: the sales person responsible for it (D-019).
+- The Sales Contact is picked from active users with the Sales Rep or Sales Manager role (managed under Miscellaneous Options, F-071).
+- The Sales Contact is the company's owner, so it decides who can see and edit the company (F-003). Whoever creates a company is its Sales Contact by default.
+- Changing the Sales Contact follows the reassignment rules in F-022.
 
 ### F-022 Reassign owner · Phase 1 · Planned
 - A manager (within their team) or an admin can change the owner of a lead, company, contact or deal.
@@ -178,6 +200,20 @@ The source of truth for what the system does. **Every feature has an ID, and eve
 
 ---
 
+## Area 7 — Miscellaneous Options (admins only)
+
+### F-070 Dropdown options · Phase 1 · In progress
+- A **Miscellaneous Options** page, visible only to admins, manages the choices in the system's dropdowns. The first list is **Company size**; more lists (e.g. industry, lead source, loss reasons) can be added the same way.
+- Admins can add an option, rename it, change its order, and **retire** it. A retired option stays on records that already use it but can't be picked for new ones.
+- Options can't be deleted once in use, so history isn't lost.
+- Only admins can change options; the database enforces this. Everyone can see the active options.
+- Default company sizes: 1–10, 11–50, 51–200, 201–500, 501–1,000, 1,001+ people.
+
+### F-071 Sales people · Phase 1 · In progress
+- Under Miscellaneous Options, admins see a **Sales people** list: every user with the Sales Rep or Sales Manager role, their team, and whether they're active or invited.
+- An admin adds a sales person by entering their name, email (their Google account), role and team. This sends an invitation (F-002); they appear as "Invited" until they first sign in.
+- An admin can deactivate a sales person (F-002). Their companies keep them as Sales Contact until reassigned, and they no longer appear in the Sales Contact picker.
+
 ## Area 9 — Security & compliance (see docs/SECURITY.md)
 
 ### F-090 Audit log · Phase 1 · In progress
@@ -214,3 +250,4 @@ The source of truth for what the system does. **Every feature has an ID, and eve
 | 2026-12-17 | Home screen redesigned as "Today at a glance" with stat tiles; layout is desktop-first and phone-ready (D-013) | F-052, F-061 |
 | 2026-12-17 | iPad support (landscape and portrait), touch support, and tests on four devices | F-061, F-063, F-064 |
 | 2026-12-17 | Foundation built: database schema and access rules for every feature, sign-in, layout, Summary screen. Business rules for leads, deals, tasks and audit are enforced and tested in the database; their screens come next. | F-001, F-003, F-004, F-052, F-061, F-063, F-064, F-090, F-092, F-093 |
+| 2026-12-17 | Companies reworked: size dropdown, Sales Contact, primary customer, linking customers; "Contacts" become "Customers" on screen; new Miscellaneous Options area | F-020, F-021, F-023, F-024, F-025, F-070, F-071 |

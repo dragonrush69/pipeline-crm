@@ -36,7 +36,7 @@ test("[F-063] buttons and links are at least 44×44px on touch devices", async (
   test.skip(!isTouch(info), "touch devices only");
   await signInAs(page, "rep");
   const small = await page
-    .locator("nav a:visible, nav button:visible, header button:visible, main a:visible, main button:visible, main summary:visible")
+    .locator("nav a:visible, nav button:visible, header button:visible, main a:visible, main button:visible, main summary:visible, main select:visible, main input:not([type=hidden]):visible")
     .evaluateAll((els) =>
       els
         .map((el) => ({ el: el.textContent?.trim() || el.getAttribute("aria-label") || el.tagName, r: el.getBoundingClientRect() }))
