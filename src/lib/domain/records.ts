@@ -1,5 +1,5 @@
 // F-020, F-021, F-023, F-070, F-071: validation and helpers shared by the company,
-// customer and options screens. The database enforces the same rules (S-20).
+// contact and options screens. The database enforces the same rules (S-20).
 import { z } from "zod";
 
 const optionalText = (max: number) =>
@@ -27,7 +27,7 @@ export const companySchema = z.object({
 });
 export type CompanyInput = z.infer<typeof companySchema>;
 
-export const customerSchema = z.object({
+export const contactSchema = z.object({
   id: optionalUuid,
   firstName: z.string().trim().min(1, "First name is required").max(100),
   lastName: optionalText(100),
@@ -35,9 +35,11 @@ export const customerSchema = z.object({
   email: z.preprocess((v) => (v === "" ? undefined : v), z.email("Enter a valid email address").optional()),
   phone: optionalText(20).refine((v) => !v || /^[0-9+()\-.\s]{7,20}$/.test(v), "Enter a valid phone number"),
   companyId: optionalUuid,
+  sourceId: optionalUuid,
+  ownerId: optionalUuid,
   notes: optionalText(5000),
 });
-export type CustomerInput = z.infer<typeof customerSchema>;
+export type ContactInput = z.infer<typeof contactSchema>;
 
 export const optionLabelSchema = z.string().trim().min(1, "Enter a name for the option").max(80, "Keep it under 80 characters");
 
@@ -76,9 +78,13 @@ export function personName(p: { first_name?: string | null; last_name?: string |
 /** Plain-English messages for errors the database raises. */
 export function friendlyError(message: string | undefined, code?: string): string {
   const m = message ?? "";
-  if (/primary customer must be linked/i.test(m)) return "The primary customer must be one of this company's customers.";
+  if (/primary customer must be linked/i.test(m)) return "The primary contact must be one of this company's contacts.";
   if (/pick a company size/i.test(m)) return "That company size is no longer available. Pick another.";
-  if (/can't link customers/i.test(m)) return "You can't link customers to that company.";
+  if (/can't link customers/i.test(m)) return "You can't link contacts to that company.";
+  if (/pick a (lead source|unqualified reason|loss reason)/i.test(m)) return "That choice is no longer available. Pick another.";
+  if (/only admins can change prospect/i.test(m)) return "Only admins can change Prospect or Customer.";
+  if (/contacts_lead_contact_method/i.test(m)) return "A lead needs an email or a phone number.";
+  if (/contacts_unqualified_reason/i.test(m)) return "Pick a reason the lead is unqualified.";
   if (code === "23505") return "That already exists.";
   if (code === "23503") return "It's in use, so it can't be removed. Retire it instead.";
   if (code === "42501" || /row-level security/i.test(m)) return "You don't have permission to do that.";

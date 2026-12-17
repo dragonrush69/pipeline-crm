@@ -94,3 +94,33 @@ insert into public.tasks (title, due_at, priority, company_id, owner_id) values
    '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003'),
   ('Chase signed NDA', now() - interval '1 day', 'normal',
    '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003');
+
+-- Leads are Prospect contacts at a lead stage (D-024). Riley's:
+set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003","role":"authenticated"}';
+insert into public.contacts (id, first_name, last_name, job_title, email, phone, company_id, lead_status, source_id, owner_id, created_at)
+select v.id::uuid, v.first_name, v.last_name, v.job_title, v.email, v.phone, v.company_id::uuid, v.status::public.lead_stage,
+       (select id from public.option_values where list_key = 'lead_source' and label = v.source),
+       '10000000-0000-0000-0000-000000000003', now() - (v.age || ' days')::interval
+from (values
+  ('60000000-0000-0000-0000-000000000001', 'Avery', 'Chen', 'Operations Director', 'avery@northwind.example', null, null, 'new', 'Website', 1),
+  ('60000000-0000-0000-0000-000000000002', 'Sofia', 'Ramos', 'Owner', 'sofia@lakeside.example', '+1 503 555 0142', null, 'contacted', 'Referral', 6),
+  ('60000000-0000-0000-0000-000000000003', 'Ben', 'Ortiz', 'IT Lead', 'ben@bluebird.example', null, '20000000-0000-0000-0000-000000000002', 'qualified', 'Event', 12)
+) as v(id, first_name, last_name, job_title, email, phone, company_id, status, source, age);
+
+insert into public.contacts (id, first_name, last_name, email, lead_status, source_id, unqualified_reason_id, unqualified_notes, owner_id)
+values ('60000000-0000-0000-0000-000000000004', 'Priya', 'Shah', 'priya@shah.example', 'unqualified',
+        (select id from public.option_values where list_key = 'lead_source' and label = 'Outbound'),
+        (select id from public.option_values where list_key = 'unqualified_reason' and label = 'No budget'),
+        'Revisit next financial year.', '10000000-0000-0000-0000-000000000003');
+
+-- Sam's lead
+set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000004","role":"authenticated"}';
+insert into public.contacts (id, first_name, last_name, email, lead_status, source_id, owner_id)
+values ('60000000-0000-0000-0000-000000000005', 'Leo', 'Park', 'leo@park.example', 'new',
+        (select id from public.option_values where list_key = 'lead_source' and label = 'Website'),
+        '10000000-0000-0000-0000-000000000004');
+
+-- Summit Outdoor Co already buys from us (set as admin, F-015).
+set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000001","role":"authenticated"}';
+update public.companies set type = 'customer' where id = '20000000-0000-0000-0000-000000000003';
+update public.contacts  set type = 'customer' where id = '50000000-0000-0000-0000-000000000005';

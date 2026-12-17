@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { companySchema, customerSchema, fieldErrors, friendlyError, normalizeWebsite, optionLabelSchema, personName, salesPersonSchema, searchTerm } from "./records";
+import { companySchema, contactSchema, fieldErrors, friendlyError, normalizeWebsite, optionLabelSchema, personName, salesPersonSchema, searchTerm } from "./records";
 
 describe("company form", () => {
   test("[F-020] a company needs a name; empty optional fields are dropped", () => {
@@ -20,15 +20,15 @@ describe("company form", () => {
   });
 });
 
-describe("customer form", () => {
-  test("[F-021] a customer needs a first name; email and phone are validated", () => {
-    expect(customerSchema.safeParse({ firstName: "" }).success).toBe(false);
-    expect(customerSchema.safeParse({ firstName: "Pat", email: "nope" }).success).toBe(false);
-    expect(customerSchema.safeParse({ firstName: "Pat", phone: "call me" }).success).toBe(false);
-    expect(customerSchema.safeParse({ firstName: "Pat", email: "pat@x.com", phone: "+1 510 555 0100" }).success).toBe(true);
+describe("contact form", () => {
+  test("[F-021] a contact needs a first name; email and phone are validated", () => {
+    expect(contactSchema.safeParse({ firstName: "" }).success).toBe(false);
+    expect(contactSchema.safeParse({ firstName: "Pat", email: "nope" }).success).toBe(false);
+    expect(contactSchema.safeParse({ firstName: "Pat", phone: "call me" }).success).toBe(false);
+    expect(contactSchema.safeParse({ firstName: "Pat", email: "pat@x.com", phone: "+1 510 555 0100" }).success).toBe(true);
   });
   test("[F-021] errors are reported per field", () => {
-    const r = customerSchema.safeParse({ firstName: "", email: "x" });
+    const r = contactSchema.safeParse({ firstName: "", email: "x" });
     expect(r.success).toBe(false);
     if (!r.success) expect(Object.keys(fieldErrors(r.error)).sort()).toEqual(["email", "firstName"]);
   });
@@ -59,9 +59,11 @@ describe("safety", () => {
     expect(searchTerm(undefined)).toBe("");
   });
   test("[F-023] [F-024] database errors become plain English", () => {
-    expect(friendlyError("The primary customer must be linked to this company")).toMatch(/one of this company's customers/);
+    expect(friendlyError("The primary customer must be linked to this company")).toMatch(/one of this company's contacts/);
     expect(friendlyError("You can't link customers to that company")).toMatch(/can't link/);
     expect(friendlyError("x", "23503")).toMatch(/Retire it/);
+    expect(friendlyError("Only admins can change Prospect or Customer")).toMatch(/Only admins/);
+    expect(friendlyError("Pick a lead source from the list")).toMatch(/no longer available/);
     expect(friendlyError("new row violates row-level security policy")).toMatch(/permission/);
   });
 });

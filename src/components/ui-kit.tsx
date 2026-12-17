@@ -64,3 +64,11 @@ export function FormMessage({ message }: { message?: string }) {
     </p>
   );
 }
+
+/**
+ * After a form comes back with an error, React resets its fields to their default values.
+ * The server action returns what was typed (`values`) so the defaults become the typed values.
+ */
+export function keep(state: { values?: Record<string, string> }) {
+  return (field: string, fallback?: string | null) => state.values?.[field] ?? fallback ?? "";
+}

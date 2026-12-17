@@ -9,7 +9,12 @@ import { addOption, cancelInvitation, inviteSalesPerson, moveOption, renameOptio
 
 export const metadata = { title: "Miscellaneous options · Pipeline CRM" };
 
-const LISTS = [{ key: "company_size", title: "Company size", hint: "Number of people. Used on company records." }] as const;
+const LISTS = [
+  { key: "company_size", title: "Company size", hint: "Number of people. Used on company records.", example: "e.g. 5,001+" },
+  { key: "lead_source", title: "Lead sources", hint: "Where a lead or contact came from.", example: "e.g. Trade show" },
+  { key: "unqualified_reason", title: "Unqualified reasons", hint: "Why a lead was ruled out. Picked when marking a lead Unqualified.", example: "e.g. Too small" },
+  { key: "loss_reason", title: "Deal loss reasons", hint: "Why a deal was lost. Used once the Deals screens arrive.", example: "e.g. Timing" },
+] as const;
 const ROLE_LABEL: Record<string, string> = { rep: "Sales Rep", manager: "Sales Manager" };
 
 /** F-070 / F-071: admin-only settings for dropdowns and sales people. */
@@ -31,6 +36,14 @@ export default async function OptionsPage({ searchParams }: { searchParams: Prom
       <PageHeader title="Miscellaneous options" subtitle="Dropdown choices and sales people. Only admins can change these." />
       {ok && <Notice>{ok}</Notice>}
       <FormMessage message={error} />
+
+      <nav aria-label="Sections" className="flex flex-wrap gap-2">
+        {[...LISTS.map((l) => ({ href: `#${l.key}`, label: l.title })), { href: "#sales-people", label: "Sales people" }].map((l) => (
+          <a key={l.href} href={l.href} className="inline-flex min-h-11 items-center rounded-full border border-slate-200 bg-white px-4 font-semibold text-slate-700 hover:bg-slate-50">
+            {l.label}
+          </a>
+        ))}
+      </nav>
 
       {LISTS.map((list) => {
         const rows = (options.data ?? []).filter((o) => o.list_key === list.key);
@@ -80,7 +93,7 @@ export default async function OptionsPage({ searchParams }: { searchParams: Prom
                 <input type="hidden" name="list" value={list.key} />
                 <div className="min-w-0 flex-1 basis-56">
                   <label htmlFor={`add-${list.key}`} className="mb-1.5 block text-sm font-semibold text-slate-700">New option</label>
-                  <input id={`add-${list.key}`} name="label" placeholder="e.g. 5,001+" className={inputClass} />
+                  <input id={`add-${list.key}`} name="label" placeholder={list.example} className={inputClass} />
                 </div>
                 <SubmitButton>Add option</SubmitButton>
               </form>

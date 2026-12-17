@@ -42,7 +42,7 @@ export default async function SummaryPage({ searchParams }: { searchParams: Prom
       .order("due_at", { ascending: true, nullsFirst: false })
       .limit(200),
     supabase.from("deals").select("id, value, stage:pipeline_stages!inner(kind, probability)").eq("stage.kind", "open").match(ownerFilter),
-    supabase.from("leads").select("id", { count: "exact", head: true }).gte("created_at", weekAgo).match(ownerFilter),
+    supabase.from("contacts").select("id", { count: "exact", head: true }).not("lead_status", "is", null).is("deleted_at", null).gte("created_at", weekAgo).match(ownerFilter),
     supabase.from("activities").select("id, type, subject, occurred_at").match(ownerFilter).order("occurred_at", { ascending: false }).limit(10),
   ]);
 

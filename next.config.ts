@@ -18,6 +18,13 @@ const csp = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // "Customers" became "Contacts" (D-022).
+  async redirects() {
+    return [
+      { source: "/customers", destination: "/contacts", permanent: true },
+      { source: "/customers/:path*", destination: "/contacts/:path*", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

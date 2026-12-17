@@ -26,3 +26,15 @@ export async function press(page: Page, locator: ReturnType<Page["locator"]>, in
   if (isTouch(info)) await locator.tap();
   else await locator.click();
 }
+
+/** F-063: visible controls smaller than 44×44px (checkboxes count by their label). */
+export async function smallTapTargets(page: Page): Promise<string[]> {
+  return page
+    .locator("main a:visible, main button:visible, main summary:visible, main select:visible, main input:not([type=hidden]):not([type=checkbox]):visible, main label:has(input[type=checkbox]):visible")
+    .evaluateAll((els) =>
+      els
+        .map((el) => ({ el: el.textContent?.trim() || el.getAttribute("aria-label") || el.tagName, r: el.getBoundingClientRect() }))
+        .filter(({ r }) => r.width < 44 || r.height < 44)
+        .map(({ el, r }) => `${el} (${Math.round(r.width)}×${Math.round(r.height)})`),
+    );
+}

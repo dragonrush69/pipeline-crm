@@ -45,34 +45,35 @@ The source of truth for what the system does. **Every feature has an ID, and eve
 
 > D-024: a lead isn't a separate record. It's a **Prospect contact** at an early stage. The same record carries the person from first enquiry to customer, so nothing is copied on conversion.
 
-### F-010 Add a lead · Phase 1 · Changed
+### F-010 Add a lead · Phase 1 · In progress
 - From the Leads screen, a user adds a lead: name, company (pick an existing company, or type a new company name), email, phone, source (F-072), Sales Contact and notes.
 - Name is required, plus an email or a phone number. Email and phone are validated.
 - This creates a **contact** with type **Prospect** and lead status **New**. Whoever creates it is the Sales Contact by default (F-025 rules).
 
-### F-011 Lead status · Phase 1 · Changed
+### F-011 Lead status · Phase 1 · In progress
 - Lead statuses are fixed (D-026): **New → Contacted → Qualified**, or **Unqualified**.
 - Marking a lead Unqualified needs a reason picked from an admin-managed list (F-073), plus optional notes.
 - An Unqualified lead can be reopened (back to Contacted).
 - Every status change appears on the contact's timeline (F-041) with who and when.
 
-### F-012 Qualify and open a deal · Phase 1 · Changed
+### F-012 Qualify and open a deal · Phase 1 · Planned
 - *Previously "Convert a lead", which copied the lead into new records (D-024).*
 - When a lead is Qualified, an **Open a deal** action appears.
 - The contact must belong to a company. If they don't yet, the user picks an existing company or creates one; a company with a similar name is suggested to avoid duplicates.
 - A deal is created in the first stage, with this contact as its primary contact (F-031). The user gives it a name and an estimated value.
 - The contact stays a **Prospect** until a deal is won (F-036). All their history stays on the same record.
 
-### F-013 Duplicate warning · Phase 1 · Planned
-- Adding a lead or contact whose email matches an existing contact shows a warning with a link to the existing record. The user can still save.
+### F-013 Duplicate warning · Phase 1 · In progress
+- Adding a lead or contact whose email matches an existing contact (ignoring case) shows a warning with a link to the existing record. The user can still save.
+- The check covers contacts the user can't open (for example another rep's). For those it shows only the name and Sales Contact, with no link (S-25).
 
-### F-014 Leads list · Phase 1 · Planned
+### F-014 Leads list · Phase 1 · In progress
 - Lists **Prospect** contacts at a lead stage, in tabs by status with counts: **New · Contacted · Qualified · Unqualified**.
 - Search by name, company or email; filter by source and Sales Contact.
-- Each lead shows its **last contact** (e.g. "3 days ago") and **next step** (e.g. "Call back · Fri"), and a **Going cold** flag where it applies (F-044).
+- Each lead shows its **last contact** (e.g. "3 days ago") and **next step** (e.g. "Call back · Fri"), and a **Going cold** flag where it applies (F-044). *These arrive with activity tracking (build step 2); until then the list shows when the lead was added or last changed status.*
 - A table on laptop and iPad, cards on a phone. Shows only the leads the user may see (F-003).
 
-### F-015 Prospect or Customer · Phase 1 · Planned
+### F-015 Prospect or Customer · Phase 1 · In progress
 - Every contact and every company is labelled **Prospect** (the default) or **Customer**, shown as a badge on lists and pages and usable as a filter.
 - They become **Customer automatically when a deal is won** (F-036, D-023): the deal's company and all its contacts.
 - An admin can correct the label by hand; the change is audited (F-090).
@@ -244,10 +245,10 @@ The source of truth for what the system does. **Every feature has an ID, and eve
 - An admin adds a sales person by entering their name, email (their Google account), role and team. This sends an invitation (F-002); they appear as "Invited" until they first sign in.
 - An admin can deactivate a sales person (F-002). Their companies keep them as Sales Contact until reassigned, and they no longer appear in the Sales Contact picker.
 
-### F-072 Lead sources · Phase 1 · Planned
+### F-072 Lead sources · Phase 1 · In progress
 - The lead **Source** dropdown is an admin-managed list under Miscellaneous Options (same rules as F-070). Defaults: Website, Referral, Event, Outbound, Other.
 
-### F-073 Unqualified and loss reasons · Phase 1 · Planned
+### F-073 Unqualified and loss reasons · Phase 1 · In progress
 - **Unqualified reasons** (F-011) and **deal loss reasons** (F-033) are admin-managed lists (same rules as F-070). Defaults: No budget, No need, Wrong contact, Went with a competitor, No response, Other.
 
 ### F-074 Sales steps setup · Phase 1 · Planned
@@ -294,3 +295,4 @@ The source of truth for what the system does. **Every feature has an ID, and eve
 | 2026-12-17 | Foundation built: database schema and access rules for every feature, sign-in, layout, Summary screen. Business rules for leads, deals, tasks and audit are enforced and tested in the database; their screens come next. | F-001, F-003, F-004, F-052, F-061, F-063, F-064, F-090, F-092, F-093 |
 | 2026-12-17 | Companies reworked: size dropdown, Sales Contact, primary customer, linking customers; "Contacts" become "Customers" on screen; new Miscellaneous Options area | F-020, F-021, F-023, F-024, F-025, F-070, F-071 |
 | 2026-12-17 | Leads merged into contacts (Prospect → Customer when a deal is won); "Customers" renamed "Contacts"; deals gain stage checklists (sales steps); next-step prompt and Going cold; new admin lists for sources, reasons, steps | F-010 – F-015, F-020 – F-025, F-031, F-035, F-036, F-040, F-043, F-044, F-072 – F-075 |
+| 2026-12-17 | Build step 1: Leads list and New lead form, lead status with Unqualified reasons, duplicate email warning, similar company check, Prospect/Customer labels and admin correction, Contacts filter, "Customers" screens renamed "Contacts" (old links redirect), lead sources and reasons under Miscellaneous Options. Forms keep what was typed after an error. | F-010, F-011, F-013, F-014, F-015, F-020, F-021, F-072, F-073 |

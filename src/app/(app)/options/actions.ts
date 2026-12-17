@@ -66,7 +66,7 @@ export async function setOptionActive(formData: FormData) {
   const active = formData.get("active") === "true";
   const { data, error } = await supabase.from("option_values").update({ is_active: active }).eq("id", id).select("label").single();
   if (error) back({ error: friendlyError(error.message, error.code) }, list);
-  back({ ok: active ? `"${data.label}" is available again.` : `"${data.label}" is retired. Companies that use it keep it.` }, list);
+  back({ ok: active ? `"${data.label}" is available again.` : `"${data.label}" is retired. Records that already use it keep it.` }, list);
 }
 
 export async function inviteSalesPerson(formData: FormData) {

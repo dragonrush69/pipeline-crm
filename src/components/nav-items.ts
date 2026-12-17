@@ -14,7 +14,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/leads", label: "Leads", icon: Sparkles, tab: true },
   { href: "/deals", label: "Deals", icon: Handshake, tab: true },
   { href: "/companies", label: "Companies", icon: Building2 },
-  { href: "/customers", label: "Customers", icon: Users },
+  { href: "/contacts", label: "Contacts", icon: Users },
   { href: "/tasks", label: "Tasks", icon: CheckSquare, tab: true },
   { href: "/activities", label: "Activities", icon: Activity },
   { href: "/options", label: "Miscellaneous options", icon: SlidersHorizontal, adminOnly: true },
