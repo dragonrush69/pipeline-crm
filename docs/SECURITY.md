@@ -14,18 +14,21 @@ The CRM holds personal and commercial data. These controls apply from the start 
 ## 2. Secrets & keys
 | ID | Control |
 |----|---------|
-| S-10 | The Supabase **service-role key is never sent to the browser**. It's used only in server-side code, and a CI check scans the browser bundle for it. |
-| S-11 | Secrets live in Vercel and GitHub environment secrets, never in the repo. GitHub secret scanning and push protection are on. |
-| S-12 | Staging and production use separate keys and separate Supabase projects. Developers have no production database access by default. |
+| S-10 | The Supabase **service-role key is never sent to the browser**. The app only ever uses the public anon key, which can do nothing outside Row Level Security. CI and the Pages publish both scan the built files for secrets. |
+| S-11 | Secrets live in Supabase and GitHub, never in the repo (the Pages build only needs the public Supabase URL and anon key). GitHub secret scanning and push protection are on. |
+| S-12 | Staging and production use separate keys and separate Supabase projects. Developers have no production database access by default. The test sign-in form only exists in builds made for local testing, and only works on localhost; the Pages build never includes it. |
 
 ## 3. Application
 | ID | Control |
 |----|---------|
-| S-20 | All input is validated on the server with schemas (zod). Client-side validation is for usability only. |
-| S-21 | Security headers: Content-Security-Policy, HSTS, X-Frame-Options DENY, Referrer-Policy and Permissions-Policy. Checked by an E2E test. |
+| S-20 | The app has no server of its own (D-029), so every rule that matters is enforced in the database: RLS, check constraints, triggers and functions, each covered by pgTAP tests. Form checks (zod) are for usability only. |
+| S-21 | Every page carries a Content-Security-Policy (as a `<meta>` tag, because GitHub Pages can't send headers): only this site's scripts, and data may only go to this site and the Supabase project. GitHub Pages provides HTTPS. Known gap: a meta policy can't stop other sites framing the app (`frame-ancestors`); sign-in and every change still need the user's own session. Checked by E2E tests. |
 | S-22 | No raw SQL built from user input. Queries go through the Supabase client or parameterised database functions. |
 | S-23 | Errors shown to users never expose internal details or stack traces. |
 | S-24 | Exports are limited to managers and admins and are audited (F-062, F-090). |
+| S-25 | The duplicate check (F-013) looks across all contacts, including ones the user can't open, so two reps don't chase the same person. It only reveals the name, the Sales Contact and whether the user may open the record; it needs an exact email and returns at most 5 matches. Tested in pgTAP. |
+| S-27 | Timeline events are written only by database triggers and are readable only by people who can see the contact or company they're about. Who logged an activity can't be rewritten. |
+| S-26 | Only admins can change Prospect / Customer by hand (F-015). The database refuses anyone else, whatever the screen sends. |
 
 ## 4. Data protection
 | ID | Control |

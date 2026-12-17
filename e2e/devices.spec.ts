@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { hasSidebar, isPhone, isTouch, press, signInAs } from "./helpers";
+import { hasSidebar, isPhone, isTouch, press, signInAs, loaded } from "./helpers";
 
 test("[F-061] [F-064] navigation fits the device", async ({ page }, info) => {
   await signInAs(page, "rep");
@@ -36,7 +36,7 @@ test("[F-063] buttons and links are at least 44×44px on touch devices", async (
   test.skip(!isTouch(info), "touch devices only");
   await signInAs(page, "rep");
   const small = await page
-    .locator("nav a:visible, nav button:visible, header button:visible, main a:visible, main button:visible, main summary:visible")
+    .locator("nav a:visible, nav button:visible, header button:visible, main a:visible, main button:visible, main summary:visible, main select:visible, main input:not([type=hidden]):visible")
     .evaluateAll((els) =>
       els
         .map((el) => ({ el: el.textContent?.trim() || el.getAttribute("aria-label") || el.tagName, r: el.getBoundingClientRect() }))
@@ -59,6 +59,7 @@ for (const [name, path] of [["sign-in", "/login"], ["Summary", "/"]] as const) {
   test(`[F-061] the ${name} page has no serious accessibility problems`, async ({ page }) => {
     if (path === "/") await signInAs(page, "rep");
     else await page.goto(path);
+    await loaded(page);
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
     const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
     expect(serious.map((v) => `${v.id}: ${v.help}`)).toEqual([]);

@@ -1,0 +1,62 @@
+# D-029: builds the app as plain files and publishes it on GitHub Pages.
+# The repository variables SUPABASE_URL and SUPABASE_ANON_KEY are public values (the anon key only
+# works within Row Level Security). Never add the service-role key or test sign-in here (S-10, S-12).
+name: Publish to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Check the settings are present
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          test -n "$SUPABASE_URL" || { echo "::error::Add the SUPABASE_URL repository variable"; exit 1; }
+          test -n "$SUPABASE_ANON_KEY" || { echo "::error::Add the SUPABASE_ANON_KEY repository variable"; exit 1; }
+          case "$SUPABASE_ANON_KEY" in sb_secret_*) echo "::error::That is a secret key, not the public anon key"; exit 1;; esac
+      - name: Build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+        run: |
+          rm -f .env.local
+          npm run build
+          touch out/.nojekyll
+      - name: The published site must not contain secrets or test sign-in (S-10, S-12)
+        run: |
+          node scripts/check-secrets.mjs out
+          if grep -rq 'data-testid="test-login"\|Sign in as test user' out; then
+            echo "::error::Test sign-in reached the published site"; exit 1
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: out }
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -4,7 +4,7 @@ create extension if not exists pgtap with schema extensions;
 select plan(14);
 
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003"}'; -- rep Riley
+set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003"}'; -- rep Dan
 
 -- Leads
 select throws_ok($$ insert into public.leads (name) values ('No Contact') $$, '23514', null,
@@ -24,14 +24,15 @@ select throws_ok($$ insert into public.deals (name, value, stage_id)
 select throws_ok($$ update public.deals set stage_id = (select id from public.pipeline_stages where kind = 'lost')
                     where name = 'Acme fleet tracking' $$, '23514', 'A loss reason is required when a deal is lost',
   '[F-033] moving a deal to Closed Lost needs a loss reason');
-update public.deals set stage_id = (select id from public.pipeline_stages where kind = 'lost'), lost_reason = 'Price'
+update public.deals set stage_id = (select id from public.pipeline_stages where kind = 'lost'), lost_reason = 'Went with a cheaper quote',
+       loss_reason_id = (select v.id from public.option_values v where v.list_key = 'loss_reason' order by v.position limit 1)
  where name = 'Acme fleet tracking';
 select isnt((select closed_at from public.deals where name = 'Acme fleet tracking'), null,
   '[F-033] a closed deal records the date it closed');
 update public.deals set stage_id = (select id from public.pipeline_stages where position = 1)
  where name = 'Acme fleet tracking';
-select results_eq($$ select closed_at, lost_reason from public.deals where name = 'Acme fleet tracking' $$,
-  $$ values (null::timestamptz, null::text) $$,
+select results_eq($$ select closed_at, lost_reason, loss_reason_id from public.deals where name = 'Acme fleet tracking' $$,
+  $$ values (null::timestamptz, null::text, null::uuid) $$,
   '[F-033] reopening a deal clears its close date and loss reason');
 
 -- Stages are admin-only, and a stage in use cannot be deleted

@@ -55,13 +55,10 @@ jobs:
           echo "NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321" >> .env.local
           echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(supabase status -o json | jq -r .ANON_KEY)" >> .env.local
           echo "NEXT_PUBLIC_SITE_URL=http://localhost:3000" >> .env.local
-          echo "ENABLE_TEST_LOGIN=true" >> .env.local
+          echo "NEXT_PUBLIC_ENABLE_TEST_LOGIN=true" >> .env.local
       - run: npm run build
-      - name: Bundle must not contain server secrets (S-10)
-        run: |
-          if grep -rE "service_role|sb_secret_" .next/static; then
-            echo "::error::A server secret reached the browser bundle"; exit 1
-          fi
+      - name: Built site must not contain secrets (S-10)
+        run: node scripts/check-secrets.mjs out
       - run: npx playwright install --with-deps chromium webkit
       - name: End-to-end tests (laptop, iPad landscape, iPad portrait, phone)
         run: npm run test:e2e
