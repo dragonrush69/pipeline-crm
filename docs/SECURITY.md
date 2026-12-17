@@ -40,6 +40,6 @@ The CRM holds personal and commercial data. These controls apply from the start 
 |----|---------|
 | S-40 | The main branch is protected: changes need a pull request, an approving review, and every check passing. Nobody can force-push. |
 | S-41 | Dependabot keeps dependencies up to date. `npm audit` fails CI on high or critical issues. |
-| S-42 | CodeQL code scanning runs on every pull request. |
+| S-42 | CodeQL code scanning (security-extended rules) runs on every pull request and weekly. Any finding fails the check. Results are attached to the run, because GitHub's alerts page needs a paid plan for private repos. |
 | S-43 | The Supabase security advisor (`supabase db lint`) runs in CI. |
 | S-44 | Before go-live: an internal security review against this document, plus an OWASP ZAP baseline scan of staging. |

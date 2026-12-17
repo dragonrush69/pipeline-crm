@@ -39,7 +39,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - uses: supabase/setup-cli@v1
-        with: { version: latest }
+        with: { version: 2.117.0 } # pinned: same as local, and avoids a GitHub API lookup
       - run: npm ci
       - name: Start local Supabase (schema + made-up seed data)
         run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor

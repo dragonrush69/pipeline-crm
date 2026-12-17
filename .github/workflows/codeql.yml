@@ -1,4 +1,7 @@
 # S-42: code scanning on every pull request and weekly.
+# GitHub's code-scanning alerts page needs a paid plan for private repos, so results are not
+# uploaded. Instead the job fails if CodeQL finds anything, and the full results are attached
+# to the run as a downloadable file (codeql-results).
 name: CodeQL
 
 on:
@@ -11,7 +14,6 @@ on:
 permissions:
   actions: read
   contents: read
-  security-events: write
 
 jobs:
   analyze:
@@ -19,5 +21,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: github/codeql-action/init@v3
-        with: { languages: javascript-typescript }
+        with:
+          languages: javascript-typescript
+          queries: security-extended
       - uses: github/codeql-action/analyze@v3
+        with:
+          upload: never
+          output: codeql-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: codeql-results, path: codeql-results }
+      - name: Fail if CodeQL found problems
+        run: |
+          count=$(jq '[.runs[].results[]] | length' codeql-results/*.sarif)
+          jq -r '.runs[].results[] | "::error file=\(.locations[0].physicalLocation.artifactLocation.uri),line=\(.locations[0].physicalLocation.region.startLine)::\(.ruleId): \(.message.text)"' codeql-results/*.sarif
+          echo "CodeQL findings: $count"
+          test "$count" -eq 0
