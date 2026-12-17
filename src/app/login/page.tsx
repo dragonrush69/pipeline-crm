@@ -25,7 +25,10 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 function Login() {
   const router = useRouter();
   const error = useSearchParams().get("error");
-  const [message, setMessage] = useState<string | null>(error ? (MESSAGES[error] ?? MESSAGES.google) : null);
+  // What went wrong on this visit (a failed Google or test sign-in), else the error in the address.
+  // Read from the address on every render: the app can be sent here again while this page is open.
+  const [problem, setMessage] = useState<string | null>(null);
+  const message = problem ?? (error ? (MESSAGES[error] ?? MESSAGES.google) : null);
   const [testLogin, setTestLogin] = useState(false);
   const [busy, setBusy] = useState(false);
 

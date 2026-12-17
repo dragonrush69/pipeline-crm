@@ -7,7 +7,7 @@ The CRM holds personal and commercial data. These controls apply from the start 
 |----|---------|------------------|
 | S-01 | Google sign-in only, with no passwords stored by us. Invitation required (F-001). | E2E test: an uninvited account is refused. |
 | S-02 | Roles are stored in a database table that only admins can change. They are never kept in data the user can edit, such as Supabase `user_metadata`. | pgTAP test: a rep can't update their own role. |
-| S-03 | **Row Level Security is on for every table, and access is denied by default.** A CI check fails if any table in the app's schema has RLS turned off. | CI check plus pgTAP tests for each role on each table. |
+| S-03 | **Row Level Security is on for every table, and access is denied by default.** A CI check fails if any table in the app's schema has RLS turned off. Table permissions are granted explicitly, table by table, so local and hosted Supabase behave the same; signed-out visitors get none. | CI check plus pgTAP tests for each role on each table. |
 | S-04 | Deactivated users lose access at once (F-093). | pgTAP and E2E tests. |
 | S-05 | Multi-factor authentication is handled by Google. Recommend enforcing 2-step verification in your Google Workspace. | Policy (outside the code). |
 
