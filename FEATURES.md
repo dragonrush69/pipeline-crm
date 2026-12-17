@@ -324,3 +324,4 @@ The source of truth for what the system does. **Every feature has an ID, and eve
 | 2026-12-17 | Fix: the GitHub Pages build now leaves the local-only test sign-in out entirely (the publish check caught it; it could never be shown, as it needs the setting to be "true") | F-001, S-12 |
 | 2026-12-17 | Fix: signing in on the live site sent people straight back to sign-in. The hosted database gave signed-in users no table permissions, so the app couldn't read their profile; permissions are now granted explicitly (same locally and hosted). The sign-in page now also shows why someone was sent back. | F-001, F-093, S-03 |
 | 2026-12-17 | New F-094: sign-in tracking. Daily "opened the app" record, and an admin-only Sign-ins page with last signed in, last active and a filterable history. | F-071, F-090, F-094 |
+| 2026-12-17 | Miscellaneous options is now a menu; each list, Sales steps, Going cold and Sales people open on their own page. | F-070 |

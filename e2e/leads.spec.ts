@@ -182,10 +182,11 @@ test("[F-015] an admin marks a lead as a Customer, which takes them off the lead
 
 test("[F-072] [F-073] admins manage lead sources and reasons under Miscellaneous options", async ({ page }) => {
   await signInAs(page, "admin");
-  await page.goto("/options");
-  for (const title of ["Company size", "Lead sources", "Unqualified reasons", "Deal loss reasons"]) {
+  for (const [key, title] of [["company_size", "Company size"], ["lead_source", "Lead sources"], ["unqualified_reason", "Unqualified reasons"], ["loss_reason", "Deal loss reasons"]]) {
+    await page.goto(`/options?section=${key}`);
     await expect(page.getByRole("region", { name: title })).toBeVisible();
   }
+  await page.goto("/options?section=lead_source");
   await expect(page.getByRole("region", { name: "Lead sources" }).getByTestId("option-row")).toHaveCount(5);
 });
 
