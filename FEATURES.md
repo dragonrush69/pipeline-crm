@@ -41,63 +41,72 @@ The source of truth for what the system does. **Every feature has an ID, and eve
 
 ---
 
-## Area 1 — Leads
+## Area 1 — Prospects & leads
 
-### F-010 Create and edit leads · Phase 1 · Planned
-- A lead has: name, company name, email, phone, source (web, referral, event, outbound, other), status, owner, and notes.
-- Required: name, plus either email or phone.
-- The creator becomes the owner by default.
-- Emails and phone numbers are validated.
+> D-024: a lead isn't a separate record. It's a **Prospect contact** at an early stage. The same record carries the person from first enquiry to customer, so nothing is copied on conversion.
 
-### F-011 Lead status · Phase 1 · Planned
-- Statuses: New → Contacted → Qualified / Unqualified.
-- Marking a lead Unqualified needs a reason.
-- Every status change is recorded on the lead's timeline (F-040).
+### F-010 Add a lead · Phase 1 · Changed
+- From the Leads screen, a user adds a lead: name, company (pick an existing company, or type a new company name), email, phone, source (F-072), Sales Contact and notes.
+- Name is required, plus an email or a phone number. Email and phone are validated.
+- This creates a **contact** with type **Prospect** and lead status **New**. Whoever creates it is the Sales Contact by default (F-025 rules).
 
-### F-012 Convert a lead · Phase 1 · Planned
-- A qualified lead can be converted into a Contact, a Company (new or existing) and, optionally, a Deal.
-- The lead's activities and tasks move to the new records.
-- A converted lead is read-only and links to the records it became.
+### F-011 Lead status · Phase 1 · Changed
+- Lead statuses are fixed (D-026): **New → Contacted → Qualified**, or **Unqualified**.
+- Marking a lead Unqualified needs a reason picked from an admin-managed list (F-073), plus optional notes.
+- An Unqualified lead can be reopened (back to Contacted).
+- Every status change appears on the contact's timeline (F-041) with who and when.
+
+### F-012 Qualify and open a deal · Phase 1 · Changed
+- *Previously "Convert a lead", which copied the lead into new records (D-024).*
+- When a lead is Qualified, an **Open a deal** action appears.
+- The contact must belong to a company. If they don't yet, the user picks an existing company or creates one; a company with a similar name is suggested to avoid duplicates.
+- A deal is created in the first stage, with this contact as its primary contact (F-031). The user gives it a name and an estimated value.
+- The contact stays a **Prospect** until a deal is won (F-036). All their history stays on the same record.
 
 ### F-013 Duplicate warning · Phase 1 · Planned
-- Creating a lead or contact whose email matches an existing one shows a warning with a link to the existing record. The user can still save.
+- Adding a lead or contact whose email matches an existing contact shows a warning with a link to the existing record. The user can still save.
 
-### F-014 Lead list · Phase 1 · Planned
-- Lists leads in a table that can be sorted and filtered by status, source and owner, and searched by name, company or email.
-- Shows only the leads the user is allowed to see (F-003).
+### F-014 Leads list · Phase 1 · Planned
+- Lists **Prospect** contacts at a lead stage, in tabs by status with counts: **New · Contacted · Qualified · Unqualified**.
+- Search by name, company or email; filter by source and Sales Contact.
+- Each lead shows its **last contact** (e.g. "3 days ago") and **next step** (e.g. "Call back · Fri"), and a **Going cold** flag where it applies (F-044).
+- A table on laptop and iPad, cards on a phone. Shows only the leads the user may see (F-003).
 
----
+### F-015 Prospect or Customer · Phase 1 · Planned
+- Every contact and every company is labelled **Prospect** (the default) or **Customer**, shown as a badge on lists and pages and usable as a filter.
+- They become **Customer automatically when a deal is won** (F-036, D-023): the deal's company and all its contacts.
+- An admin can correct the label by hand; the change is audited (F-090).
 
-## Area 2 — Companies & customers
+## Area 2 — Companies & contacts
 
-> On screen, people at a company are called **Customers** (D-018). In the database they're the `contacts` table.
+> D-022: people at a company are **Contacts**, each labelled Prospect or Customer (F-015). This replaces the on-screen name "Customers" (D-018). In the database they're the `contacts` table.
 
 ### F-020 Companies · Phase 1 · In progress
-- A company has: name (required), website, industry, **company size** (dropdown, F-070), address, **Sales Contact** (F-025), **Primary customer** (F-024) and notes.
-- The Companies list can be searched by name and shows each company's size, Sales Contact and primary customer. On a phone, the list shows as cards.
-- The company page shows its details, its linked customers, and (once built) its deals, activities and tasks.
+- A company has: name (required), website, industry, **company size** (dropdown, F-070), address, **Sales Contact** (F-025), **Primary contact** (F-024), **Prospect/Customer** label (F-015) and notes.
+- The Companies list can be searched by name and shows each company's size, Sales Contact, primary contact and label. On a phone, the list shows as cards.
+- The company page shows its details, its contacts, its deals, and its timeline and tasks (F-041, F-050).
 - Anyone who can write the company can edit it (F-003).
 
-### F-021 Customers · Phase 1 · In progress
-- A customer has: first name (required), last name, job title, email, phone, company, owner and notes. Email and phone are validated.
-- The Customers list can be searched by name, email or company. The customer page shows their details and their company.
-- A customer belongs to **at most one company at a time** (D-020).
+### F-021 Contacts · Phase 1 · In progress
+- A contact has: first name (required), last name, job title, email, phone, company, Sales Contact, **Prospect/Customer** label (F-015), **lead status** while a prospect is at a lead stage (F-011), source (F-072) and notes. Email and phone are validated.
+- The Contacts list can be searched by name, email or company and filtered by Prospect/Customer. The contact page shows their details, company, deals, timeline and tasks.
+- A contact belongs to **at most one company at a time** (D-020).
 
-### F-023 Link and unlink customers · Phase 1 · In progress
-- From a company page, a user can **link** an existing customer (search by name or email) or **add a new customer** straight to the company.
-- A user can **unlink** a customer from the company. The customer record is kept; it just no longer belongs to that company.
-- Linking a customer who already belongs to another company moves them, after a confirmation that names the other company.
-- You can only link customers and companies you're allowed to edit, and you can't link to a company you can't see.
+### F-023 Link and unlink contacts · Phase 1 · In progress
+- From a company page, a user can **link** an existing contact or **add a new contact** straight to the company.
+- A user can **unlink** a contact from the company. The contact record is kept; it just no longer belongs to that company.
+- Linking a contact who already belongs to another company moves them, after a confirmation that names the other company.
+- You can only link contacts and companies you're allowed to edit, and you can't link to a company you can't see.
 
-### F-024 Primary customer · Phase 1 · In progress
-- A company can have one **Primary customer**, picked from the customers linked to it. It's shown first, with a "Primary" badge.
-- Only a customer linked to that company can be primary (the database enforces this).
-- Unlinking or deleting the primary customer clears the company's primary customer.
+### F-024 Primary contact · Phase 1 · In progress
+- A company can have one **Primary contact**, picked from the contacts linked to it. It's shown first, with a "Primary" badge.
+- Only a contact linked to that company can be primary (the database enforces this).
+- Unlinking or deleting the primary contact clears the company's primary contact.
 
 ### F-025 Sales Contact · Phase 1 · In progress
-- Every company has a **Sales Contact**: the sales person responsible for it (D-019).
+- Every company, contact and deal has a **Sales Contact**: the sales person responsible for it (D-019).
 - The Sales Contact is picked from active users with the Sales Rep or Sales Manager role (managed under Miscellaneous Options, F-071).
-- The Sales Contact is the company's owner, so it decides who can see and edit the company (F-003). Whoever creates a company is its Sales Contact by default.
+- The Sales Contact is the record's owner, so it decides who can see and edit it (F-003). Whoever creates a record is its Sales Contact by default.
 - Changing the Sales Contact follows the reassignment rules in F-022.
 
 ### F-022 Reassign owner · Phase 1 · Planned
@@ -114,7 +123,8 @@ The source of truth for what the system does. **Every feature has an ID, and eve
 - A stage that still has deals in it can't be deleted.
 
 ### F-031 Create and edit deals · Phase 1 · Planned
-- A deal has: name, company, primary contact, value (USD), expected close date, stage, owner, and notes.
+- A deal has: name, company, primary contact, value (USD), expected close date, stage, Sales Contact, and notes.
+- Deals are usually opened from a qualified lead (F-012), but can also be created directly from a company page.
 - The value can't be negative.
 
 ### F-032 Pipeline board · Phase 1 · Planned
@@ -131,12 +141,24 @@ The source of truth for what the system does. **Every feature has an ID, and eve
 
 ---
 
+### F-035 Sales steps (stage checklists) · Phase 1 · Planned
+- Each deal stage can have a **checklist of sales steps**, set up by admins (F-074). Example: Discovery: *Arrange discovery meeting · Meeting held · Needs confirmed*; Proposal: *Proposal drafted · Proposal sent · Proposal reviewed with client*.
+- On a deal, the current stage's steps show as a checklist. Ticking a step records **who and when**, and it appears on the timeline (F-041), e.g. "Proposal sent · Riley · 17 Dec".
+- A step can be given a **due date** and an assignee. It then appears in My Tasks (F-051) and shows as overdue if missed.
+- Each deal shows its progress, e.g. "Proposal · 2 of 3 steps". Steps don't block moving to the next stage, but unticked steps are listed when a deal moves on.
+- Changing a stage's steps doesn't change deals that already have ticked steps.
+
+### F-036 Winning a deal makes a customer · Phase 1 · Planned
+- When a deal moves to **Won**, its company and all of that company's contacts become **Customers** (F-015), and the change appears on their timelines.
+- Moving a won deal back to an open stage doesn't turn customers back into prospects; an admin can correct the label by hand.
+
 ## Area 4 — Activities & timeline
 
 ### F-040 Log an activity · Phase 1 · Planned
 - Activity types: Call, Email (logged by hand), Meeting, Note.
 - An activity has: type, subject, details, date and time, duration (calls and meetings only), and outcome.
-- An activity is linked to a lead, a contact, a company or a deal.
+- An activity is linked to a contact, a company or a deal (a lead is a contact, D-024).
+- The **quick log** buttons (Call, Email, Meeting, Note) appear on lead/contact, company and deal pages, and are large enough to tap (F-063).
 
 ### F-041 Timeline · Phase 1 · Planned
 - Every lead, contact, company and deal has a timeline of its activities and key changes (status, stage, owner), newest first.
@@ -145,6 +167,14 @@ The source of truth for what the system does. **Every feature has an ID, and eve
 - Users see a list of their own recent activities, which can be filtered by type and date.
 
 ---
+
+### F-043 Next step prompt · Phase 1 · Planned
+- After logging an activity, the user is asked **"What's the next step?"**, with a task title and due date pre-filled with sensible defaults. They can skip it.
+- The record's next step (its earliest open task) is shown on lists and on its page.
+
+### F-044 Going cold · Phase 1 · Planned
+- A lead or open deal is **Going cold** when it has no open task due within the next **14 days** (an admin setting, F-075), or its last activity was more than 14 days ago.
+- Going-cold records are flagged on the Leads list and the Deals board, and listed on the Summary screen (F-052).
 
 ## Area 5 — Tasks
 
@@ -214,6 +244,18 @@ The source of truth for what the system does. **Every feature has an ID, and eve
 - An admin adds a sales person by entering their name, email (their Google account), role and team. This sends an invitation (F-002); they appear as "Invited" until they first sign in.
 - An admin can deactivate a sales person (F-002). Their companies keep them as Sales Contact until reassigned, and they no longer appear in the Sales Contact picker.
 
+### F-072 Lead sources · Phase 1 · Planned
+- The lead **Source** dropdown is an admin-managed list under Miscellaneous Options (same rules as F-070). Defaults: Website, Referral, Event, Outbound, Other.
+
+### F-073 Unqualified and loss reasons · Phase 1 · Planned
+- **Unqualified reasons** (F-011) and **deal loss reasons** (F-033) are admin-managed lists (same rules as F-070). Defaults: No budget, No need, Wrong contact, Went with a competitor, No response, Other.
+
+### F-074 Sales steps setup · Phase 1 · Planned
+- Under Miscellaneous Options, admins set the checklist steps for each deal stage (F-035): add, rename, reorder and retire steps.
+
+### F-075 Going cold setting · Phase 1 · Planned
+- Admins set the number of days after which a lead or deal is **Going cold** (F-044). Default 14.
+
 ## Area 9 — Security & compliance (see docs/SECURITY.md)
 
 ### F-090 Audit log · Phase 1 · In progress
@@ -251,3 +293,4 @@ The source of truth for what the system does. **Every feature has an ID, and eve
 | 2026-12-17 | iPad support (landscape and portrait), touch support, and tests on four devices | F-061, F-063, F-064 |
 | 2026-12-17 | Foundation built: database schema and access rules for every feature, sign-in, layout, Summary screen. Business rules for leads, deals, tasks and audit are enforced and tested in the database; their screens come next. | F-001, F-003, F-004, F-052, F-061, F-063, F-064, F-090, F-092, F-093 |
 | 2026-12-17 | Companies reworked: size dropdown, Sales Contact, primary customer, linking customers; "Contacts" become "Customers" on screen; new Miscellaneous Options area | F-020, F-021, F-023, F-024, F-025, F-070, F-071 |
+| 2026-12-17 | Leads merged into contacts (Prospect → Customer when a deal is won); "Customers" renamed "Contacts"; deals gain stage checklists (sales steps); next-step prompt and Going cold; new admin lists for sources, reasons, steps | F-010 – F-015, F-020 – F-025, F-031, F-035, F-036, F-040, F-043, F-044, F-072 – F-075 |

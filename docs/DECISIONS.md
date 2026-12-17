@@ -22,10 +22,15 @@ Each decision has an ID so later changes can reference it. To change one, add a 
 | D-015 | 2026-12-17 | **Local development** uses Colima (a free, lightweight Docker runtime) to run Supabase locally. Node.js 22 is installed with Homebrew. | Agreed |
 | D-016 | 2026-12-17 | **GitHub**: the repo is `dragonrush69/pipeline-crm` (private, personal account). It can move to an organisation later with GitHub's "Transfer ownership". | Agreed |
 | D-017 | 2026-12-17 | **Branch protection deferred**: it needs GitHub Pro on a private personal repo. Until then, CI still runs on every push and pull request, but merging with failing checks isn't blocked. **Revisit before go-live** or when a second developer joins. | Agreed |
-| D-018 | 2026-12-17 | **"Customers"** is the on-screen name for people at a company (the `contacts` table). | Agreed |
+| D-018 | 2026-12-17 | ~~**"Customers"** is the on-screen name for people at a company.~~ Superseded by D-022. | Superseded |
 | D-019 | 2026-12-17 | **Sales people sign in to the CRM.** A company's Sales Contact is its owner, so it also decides who can see the company. Adding a sales person under Miscellaneous Options invites them as a user. | Agreed |
 | D-020 | 2026-12-17 | **A customer belongs to at most one company at a time.** Moving a customer means unlinking and relinking. | Agreed |
 | D-021 | 2026-12-17 | **Dropdown choices are data, not code.** One `option_values` table holds every admin-managed list, starting with company size. | Agreed |
+| D-022 | 2026-12-17 | **People are "Contacts"**, each labelled **Prospect** or **Customer**. Companies carry the same label. Supersedes D-018. | Agreed |
+| D-023 | 2026-12-17 | **A Prospect becomes a Customer when a deal is won**: the deal's company and all its contacts change automatically. | Agreed |
+| D-024 | 2026-12-17 | **Leads are merged into contacts.** A lead is a Prospect contact at an early stage (New, Contacted, Qualified, Unqualified). The Leads screen lists them. No records are copied on conversion. The unused `leads` table will be retired. | Agreed |
+| D-025 | 2026-12-17 | **Steps within a qualified lead are tracked as stage checklists on its deal** ("sales steps"), set up by admins. Ticking a step records who and when; steps can have due dates and become tasks. | Agreed |
+| D-026 | 2026-12-17 | **Defaults accepted for**: lead sources and unqualified/loss reasons as admin-managed lists; "Going cold" after 14 days (admin setting); lead statuses fixed for now. | Agreed |
 
 ## Traceability: how you see the impact of a change
 
