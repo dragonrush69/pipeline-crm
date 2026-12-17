@@ -1,4 +1,4 @@
-import { Building2, CheckSquare, Handshake, Home, Settings, SlidersHorizontal, Sparkles, Users, Activity, type LucideIcon } from "lucide-react";
+import { Building2, CheckSquare, Handshake, Home, LogIn, Settings, SlidersHorizontal, Sparkles, Users, Activity, type LucideIcon } from "lucide-react";
 
 export interface NavItem {
   href: string;
@@ -18,5 +18,6 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/tasks", label: "Tasks", icon: CheckSquare, tab: true },
   { href: "/activities", label: "Activities", icon: Activity },
   { href: "/options", label: "Miscellaneous options", icon: SlidersHorizontal, adminOnly: true },
+  { href: "/sign-ins", label: "Sign-ins", icon: LogIn, adminOnly: true },
   { href: "/settings", label: "Settings", icon: Settings, adminOnly: true },
 ];

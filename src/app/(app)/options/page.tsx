@@ -8,6 +8,8 @@ import { inputClass, buttonClass, selectClass } from "@/components/styles";
 import { createClient, getCurrentUser } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { getStages, getSteps } from "@/lib/deals";
+import { getTimeZone } from "@/lib/time-zone";
+import { formatWhen } from "@/lib/domain/time";
 import { SalesStepsCard } from "./sales-steps";
 import { addOption, cancelInvitation, setGoingColdDays, inviteSalesPerson, moveOption, renameOption, setOptionActive, setUserActive } from "./actions";
 
@@ -26,7 +28,7 @@ async function OptionsPage({ searchParams }: { searchParams: Promise<{ ok?: stri
   const { ok, error } = await searchParams;
   const supabase = await createClient();
 
-  const [options, people, invites, teams, setting, stages, steps] = await Promise.all([
+  const [options, people, invites, teams, setting, stages, steps, signIns] = await Promise.all([
     supabase.from("option_values").select("id, list_key, label, position, is_active").order("position"),
     supabase.from("profiles").select("id, full_name, email, role, is_active, team:teams(name)").in("role", ["rep", "manager"]).order("full_name"),
     supabase.from("invitations").select("id, full_name, email, role, team:teams(name)").is("accepted_at", null).in("role", ["rep", "manager"]).order("created_at"),
@@ -34,7 +36,11 @@ async function OptionsPage({ searchParams }: { searchParams: Promise<{ ok?: stri
     supabase.from("app_settings").select("value").eq("key", "going_cold_days").maybeSingle(),
     getStages(supabase),
     getSteps(supabase, true),
+    supabase.rpc("sign_in_summary"),
   ]);
+  // F-094: when each sales person last signed in.
+  const tz = await getTimeZone();
+  const lastSignIn = new Map(((signIns.data ?? []) as { user_id: string; last_sign_in: string | null }[]).map((s) => [s.user_id, s.last_sign_in]));
 
   return (
     <div className="space-y-6">
@@ -137,6 +143,9 @@ async function OptionsPage({ searchParams }: { searchParams: Promise<{ ok?: stri
                   <div className="min-w-0 flex-1 basis-56">
                     <p className={cn("font-semibold text-slate-900", !p.is_active && "text-slate-500")}>{p.full_name ?? p.email}</p>
                     <p className="truncate text-sm text-slate-500">{p.email}</p>
+                    <p className="text-sm text-slate-500" data-testid="last-signed-in">
+                      Last signed in: {lastSignIn.get(p.id) ? formatWhen(new Date(lastSignIn.get(p.id)!), tz) : "never"}
+                    </p>
                   </div>
                   <span className="text-sm text-slate-600">{ROLE_LABEL[p.role]}{team ? ` · ${team}` : ""}</span>
                   <span className={cn("rounded-full px-3 py-1 text-sm font-medium", p.is_active ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600")}>

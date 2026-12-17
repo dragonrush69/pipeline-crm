@@ -43,6 +43,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     return () => data.subscription.unsubscribe();
   }, [router]);
 
+  // F-094: record that this person opened the app (the database keeps one a day).
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    supabase()
+      .rpc("log_app_open", { p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone })
+      .then(() => undefined);
+  }, [userId]);
+
   if (!user) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-slate-100">

@@ -290,6 +290,12 @@ The source of truth for what the system does. **Every feature has an ID, and eve
 - Sessions expire after 12 hours of inactivity.
 - Deactivating a user ends their sessions within 5 minutes.
 
+### F-094 Sign-in tracking · Phase 1 · Built
+- Every sign-in is recorded with who, when and how (Google, or the local test sign-in). Opening the app while already signed in is recorded too, at most once per person per day (in their time zone).
+- Admins have a **Sign-ins** page: everyone's role, **last signed in** and **last active**, and invited people who haven't signed in yet; then a history of sign-ins, newest first, that can be filtered by person and date and can include app opens.
+- The Sales people list (F-071) shows when each person last signed in.
+- Only admins can see any of this (F-090). Nobody can edit or delete the records.
+
 ---
 
 ## Phase 2 (not built yet)
@@ -317,3 +323,4 @@ The source of truth for what the system does. **Every feature has an ID, and eve
 | 2026-12-17 | Rebuilt to run on GitHub Pages (D-029): the app now runs in the browser and talks straight to Supabase; record addresses change to `/contacts/view/?id=…` (same for companies and deals); security policy moves into the page. No change to what users can see or do. | F-001, F-003, F-093, S-20, S-21 |
 | 2026-12-17 | Fix: the GitHub Pages build now leaves the local-only test sign-in out entirely (the publish check caught it; it could never be shown, as it needs the setting to be "true") | F-001, S-12 |
 | 2026-12-17 | Fix: signing in on the live site sent people straight back to sign-in. The hosted database gave signed-in users no table permissions, so the app couldn't read their profile; permissions are now granted explicitly (same locally and hosted). The sign-in page now also shows why someone was sent back. | F-001, F-093, S-03 |
+| 2026-12-17 | New F-094: sign-in tracking. Daily "opened the app" record, and an admin-only Sign-ins page with last signed in, last active and a filterable history. | F-071, F-090, F-094 |
