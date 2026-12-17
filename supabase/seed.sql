@@ -124,3 +124,16 @@ values ('60000000-0000-0000-0000-000000000005', 'Leo', 'Park', 'leo@park.example
 set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000001","role":"authenticated"}';
 update public.companies set type = 'customer' where id = '20000000-0000-0000-0000-000000000003';
 update public.contacts  set type = 'customer' where id = '50000000-0000-0000-0000-000000000005';
+
+-- Activity and next steps (F-040, F-043, F-044), logged by Riley.
+set local request.jwt.claims = '{"sub":"10000000-0000-0000-0000-000000000003","role":"authenticated"}';
+insert into public.activities (type, subject, details, outcome, duration_minutes, occurred_at, contact_id) values
+  ('call', 'Intro call', 'Runs two shops, interested in a pilot for spring.', 'Interested', 20, now() - interval '2 days', '60000000-0000-0000-0000-000000000002'),
+  ('email', 'Sent product overview', null, null, null, now() - interval '3 days', '60000000-0000-0000-0000-000000000002'),
+  ('meeting', 'Discovery meeting', 'Needs scheduling for 40 staff across 3 clinics.', 'Good fit', 45, now() - interval '20 days', '60000000-0000-0000-0000-000000000003'),
+  ('call', 'Quarterly check-in', null, 'Happy so far', 15, now() - interval '5 days', '50000000-0000-0000-0000-000000000001'),
+  ('note', 'Prefers email over phone', null, null, null, now() - interval '9 days', '50000000-0000-0000-0000-000000000001');
+insert into public.tasks (title, due_at, priority, contact_id) values
+  ('Send pricing to Sofia', now() + interval '3 days', 'high', '60000000-0000-0000-0000-000000000002'),
+  ('Book a demo with Ben', now() + interval '5 days', 'normal', '60000000-0000-0000-0000-000000000003'),
+  ('Renewal reminder for Pat', now() + interval '7 days', 'normal', '50000000-0000-0000-0000-000000000001');

@@ -11,6 +11,7 @@ import { personName } from "@/lib/domain/records";
 import type { LeadStatus } from "@/lib/domain/leads";
 import { unlinkContact } from "../../companies/actions";
 import { LeadStatusCard } from "./lead-status";
+import { TRACKING_MESSAGES, TrackingSection } from "@/components/tracking/tracking-section";
 
 export const metadata = { title: "Contact · Pipeline CRM" };
 
@@ -21,13 +22,14 @@ const MESSAGES: Record<string, string> = {
   lead: "Lead added.",
   status: "Lead status updated.",
   type: "Prospect / Customer updated.",
+  ...TRACKING_MESSAGES,
 };
 
 /** F-021 / F-023: the contact page. */
-export default async function ContactPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
+export default async function ContactPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string; log?: string; next?: string }> }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const { ok, error } = await searchParams;
+  const { ok, error, log, next } = await searchParams;
   const user = (await getCurrentUser())!;
   const supabase = await createClient();
   const { data: c } = await supabase
@@ -130,6 +132,16 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
           )}
         </Card>
       </div>
+
+      <TrackingSection
+        user={user}
+        contactId={c.id}
+        returnTo={`/contacts/${c.id}`}
+        name={personName(c)}
+        editable={editable}
+        log={log}
+        next={next}
+      />
     </div>
   );
 }

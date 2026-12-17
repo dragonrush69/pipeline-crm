@@ -70,7 +70,7 @@ The source of truth for what the system does. **Every feature has an ID, and eve
 ### F-014 Leads list · Phase 1 · In progress
 - Lists **Prospect** contacts at a lead stage, in tabs by status with counts: **New · Contacted · Qualified · Unqualified**.
 - Search by name, company or email; filter by source and Sales Contact.
-- Each lead shows its **last contact** (e.g. "3 days ago") and **next step** (e.g. "Call back · Fri"), and a **Going cold** flag where it applies (F-044). *These arrive with activity tracking (build step 2); until then the list shows when the lead was added or last changed status.*
+- Each lead shows its **last contact** (e.g. "3 days ago") and **next step** (e.g. "Call back · Fri"), and a **Going cold** flag where it applies (F-044). *Built in step 2.*
 - A table on laptop and iPad, cards on a phone. Shows only the leads the user may see (F-003).
 
 ### F-015 Prospect or Customer · Phase 1 · In progress
@@ -111,6 +111,7 @@ The source of truth for what the system does. **Every feature has an ID, and eve
 - Changing the Sales Contact follows the reassignment rules in F-022.
 
 ### F-022 Reassign owner · Phase 1 · Planned
+- *Note (D-027): when a contact or company changes Sales Contact, its activities must move to the new Sales Contact too, so they stay visible with the record.*
 - A manager (within their team) or an admin can change the owner of a lead, company, contact or deal.
 - The change is recorded in the audit log (F-090).
 
@@ -155,36 +156,44 @@ The source of truth for what the system does. **Every feature has an ID, and eve
 
 ## Area 4 — Activities & timeline
 
-### F-040 Log an activity · Phase 1 · Planned
+### F-040 Log an activity · Phase 1 · In progress
 - Activity types: Call, Email (logged by hand), Meeting, Note.
 - An activity has: type, subject, details, date and time, duration (calls and meetings only), and outcome.
-- An activity is linked to a contact, a company or a deal (a lead is a contact, D-024).
+- An activity is linked to a contact, a company or a deal (a lead is a contact, D-024). An activity on a contact also shows on their company.
+- An activity belongs to its record's Sales Contact, so everyone who can see the record sees its history (D-027). Who logged it is kept separately and can't be changed.
+- Dates and times are entered and shown in each user's own time zone.
 - The **quick log** buttons (Call, Email, Meeting, Note) appear on lead/contact, company and deal pages, and are large enough to tap (F-063).
 
-### F-041 Timeline · Phase 1 · Planned
+### F-041 Timeline · Phase 1 · In progress
 - Every lead, contact, company and deal has a timeline of its activities and key changes (status, stage, owner), newest first.
+- Key changes recorded so far: added as a lead, lead status (with the unqualified reason), Prospect/Customer, Sales Contact, linked to or unlinked from a company, company added. Nobody can add or edit these by hand.
+- The latest 50 items are shown.
 
-### F-042 My activities · Phase 1 · Planned
+### F-042 My activities · Phase 1 · In progress
 - Users see a list of their own recent activities, which can be filtered by type and date.
+- Managers and admins can switch to their team's (or everyone's) activities.
 
 ---
 
-### F-043 Next step prompt · Phase 1 · Planned
+### F-043 Next step prompt · Phase 1 · In progress
 - After logging an activity, the user is asked **"What's the next step?"**, with a task title and due date pre-filled with sensible defaults. They can skip it.
 - The record's next step (its earliest open task) is shown on lists and on its page.
+- A new lead goes straight to the prompt ("First contact with …"). Suggested due dates skip weekends.
 
-### F-044 Going cold · Phase 1 · Planned
+### F-044 Going cold · Phase 1 · In progress
 - A lead or open deal is **Going cold** when it has no open task due within the next **14 days** (an admin setting, F-075), or its last activity was more than 14 days ago.
 - Going-cold records are flagged on the Leads list and the Deals board, and listed on the Summary screen (F-052).
+- The Leads list has a **Going cold** filter. Unqualified leads never go cold. The Deals board part comes with Deals (build step 3).
 
 ## Area 5 — Tasks
 
-### F-050 Tasks · Phase 1 · Planned
+### F-050 Tasks · Phase 1 · In progress
 - A task has: title, due date, priority (low, normal, high), assignee, an optional linked record, and a status (open or done).
 
-### F-051 My tasks · Phase 1 · Planned
-- A "My tasks" view grouped into Overdue, Today, Upcoming and Done.
+### F-051 My tasks · Phase 1 · In progress
+- A "My tasks" view grouped into Overdue, Today, Upcoming and Done (the last 14 days). "Today" is the user's own today.
 - Overdue tasks are clearly highlighted.
+- A big tick button marks a task done (or reopens it). Managers and admins can switch to their team's tasks and assign tasks to their sales people.
 
 ### F-052 Home screen ("Today at a glance") · Phase 1 · In progress
 - After signing in, users land on a **Summary** page with a "Welcome <first name>" header and the subtitle "Today at a glance". The style follows D-013.
@@ -254,7 +263,7 @@ The source of truth for what the system does. **Every feature has an ID, and eve
 ### F-074 Sales steps setup · Phase 1 · Planned
 - Under Miscellaneous Options, admins set the checklist steps for each deal stage (F-035): add, rename, reorder and retire steps.
 
-### F-075 Going cold setting · Phase 1 · Planned
+### F-075 Going cold setting · Phase 1 · In progress
 - Admins set the number of days after which a lead or deal is **Going cold** (F-044). Default 14.
 
 ## Area 9 — Security & compliance (see docs/SECURITY.md)
@@ -296,3 +305,4 @@ The source of truth for what the system does. **Every feature has an ID, and eve
 | 2026-12-17 | Companies reworked: size dropdown, Sales Contact, primary customer, linking customers; "Contacts" become "Customers" on screen; new Miscellaneous Options area | F-020, F-021, F-023, F-024, F-025, F-070, F-071 |
 | 2026-12-17 | Leads merged into contacts (Prospect → Customer when a deal is won); "Customers" renamed "Contacts"; deals gain stage checklists (sales steps); next-step prompt and Going cold; new admin lists for sources, reasons, steps | F-010 – F-015, F-020 – F-025, F-031, F-035, F-036, F-040, F-043, F-044, F-072 – F-075 |
 | 2026-12-17 | Build step 1: Leads list and New lead form, lead status with Unqualified reasons, duplicate email warning, similar company check, Prospect/Customer labels and admin correction, Contacts filter, "Customers" screens renamed "Contacts" (old links redirect), lead sources and reasons under Miscellaneous Options. Forms keep what was typed after an error. | F-010, F-011, F-013, F-014, F-015, F-020, F-021, F-072, F-073 |
+| 2026-12-17 | Build step 2: quick log (Call, Email, Meeting, Note), "What's the next step?" prompt, timelines on contact and company pages, Tasks page with tick-off and assigning, Activities page with filters, Going cold on the Leads list and Summary with an admin setting. Times shown in each user's time zone. Contact links on company pages enlarged for touch. | F-014, F-040, F-041, F-042, F-043, F-044, F-050, F-051, F-052, F-063, F-075 |

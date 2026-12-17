@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { AlertCircle, CalendarClock, Phone, Mail, Users, StickyNote, Sparkles, Plus } from "lucide-react";
+import { AlertCircle, CalendarClock, Phone, Mail, Users, StickyNote, Sparkles, Plus, Snowflake } from "lucide-react";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { formatUsd, weightedValue } from "@/lib/domain/pipeline";
 import { groupTasks } from "@/lib/domain/tasks";
+import { daysAgoIn, formatWhen } from "@/lib/domain/time";
+import { getTimeZone } from "@/lib/time-zone";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Summary · Pipeline CRM" };
@@ -33,7 +35,8 @@ export default async function SummaryPage({ searchParams }: { searchParams: Prom
   const ownerFilter: Record<string, string> = teamView ? {} : { owner_id: user.id };
 
   const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString();
-  const [tasksRes, dealsRes, leadsRes, activitiesRes] = await Promise.all([
+  const tz = await getTimeZone();
+  const [tasksRes, dealsRes, leadsRes, activitiesRes, coldRes] = await Promise.all([
     supabase
       .from("tasks")
       .select("id, title, due_at, status, priority, company:companies(name), deal:deals(name), lead:leads(name), contact:contacts(first_name, last_name)")
@@ -43,12 +46,22 @@ export default async function SummaryPage({ searchParams }: { searchParams: Prom
       .limit(200),
     supabase.from("deals").select("id, value, stage:pipeline_stages!inner(kind, probability)").eq("stage.kind", "open").match(ownerFilter),
     supabase.from("contacts").select("id", { count: "exact", head: true }).not("lead_status", "is", null).is("deleted_at", null).gte("created_at", weekAgo).match(ownerFilter),
-    supabase.from("activities").select("id, type, subject, occurred_at").match(ownerFilter).order("occurred_at", { ascending: false }).limit(10),
+    supabase.from("activities").select("id, type, subject, occurred_at").match(teamView ? {} : { logged_by: user.id }).order("occurred_at", { ascending: false }).limit(10),
+    // F-044: leads going cold
+    supabase
+      .from("contacts")
+      .select("id, first_name, last_name, last_activity_at, company:companies!contacts_company_id_fkey(name)", { count: "exact" })
+      .eq("going_cold", true)
+      .is("deleted_at", null)
+      .match(ownerFilter)
+      .order("created_at", { ascending: true })
+      .limit(5),
   ]);
 
   const now = new Date();
   const tasks = ((tasksRes.data ?? []) as unknown as TaskRow[]).map((t) => ({ ...t, dueAt: t.due_at ? new Date(t.due_at) : null }));
-  const groups = groupTasks(tasks, now);
+  const groups = groupTasks(tasks, now, tz);
+  const cold = (coldRes.data ?? []) as unknown as { id: string; first_name: string; last_name: string; last_activity_at: string | null; company: { name: string } | null }[];
   const deals = (dealsRes.data ?? []) as unknown as { value: number; stage: { probability: number } }[];
   const openValue = deals.reduce((s, d) => s + Number(d.value), 0);
   const weighted = deals.reduce((s, d) => s + weightedValue(Number(d.value), d.stage.probability), 0);
@@ -80,7 +93,7 @@ export default async function SummaryPage({ searchParams }: { searchParams: Prom
         <div className="absolute inset-x-0 top-full z-20 mt-2 grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg md:grid-cols-4">
           {[
             ["/activities", "Log activity"],
-            ["/leads", "New lead"],
+            ["/leads/new", "New lead"],
             ["/tasks", "New task"],
             ["/deals", "New deal"],
           ].map(([href, label]) => (
@@ -116,7 +129,7 @@ export default async function SummaryPage({ searchParams }: { searchParams: Prom
                     </div>
                     <p className={cn("mt-2 flex items-center gap-2 text-sm font-medium", overdue ? "text-red-700" : "text-emerald-700")}>
                       {overdue ? <AlertCircle className="size-4" aria-hidden /> : <CalendarClock className="size-4" aria-hidden />}
-                      {t.dueAt ? `${overdue ? "Overdue · " : ""}${formatDue(t.dueAt, now)}` : "No due date"}
+                      {t.dueAt ? `${overdue ? "Overdue · " : ""}${formatWhen(t.dueAt, tz, now)}` : "No due date"}
                     </p>
                   </li>
                 );
@@ -138,7 +151,7 @@ export default async function SummaryPage({ searchParams }: { searchParams: Prom
                     <Icon className="size-5 text-slate-400" aria-hidden />
                     <span className="flex-1 font-medium text-slate-800">{a.subject}</span>
                     <time className="text-sm text-slate-500" dateTime={a.occurred_at}>
-                      {new Date(a.occurred_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                      {formatWhen(new Date(a.occurred_at), tz, now, false)}
                     </time>
                   </li>
                 );
@@ -147,14 +160,40 @@ export default async function SummaryPage({ searchParams }: { searchParams: Prom
           )}
         </section>
       </div>
+
+      <section aria-labelledby="going-cold">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 id="going-cold" className="flex items-center gap-2 text-2xl font-bold text-slate-900">
+            <Snowflake className="size-6 text-sky-700" aria-hidden /> Going cold
+          </h2>
+          {(coldRes.count ?? 0) > 0 && (
+            <Link href="/leads?cold=1" className="inline-flex min-h-11 items-center font-semibold text-slate-700 underline">
+              See all {coldRes.count}
+            </Link>
+          )}
+        </div>
+        {cold.length === 0 ? (
+          <EmptyCard text="Every lead has a next step. Nothing is going cold." />
+        ) : (
+          <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white" data-testid="cold-list">
+            {cold.map((c) => (
+              <li key={c.id}>
+                <Link href={`/contacts/${c.id}?next=lead#next-step`} className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3 hover:bg-slate-50">
+                  <span className="font-semibold text-slate-900">
+                    {`${c.first_name} ${c.last_name}`.trim()}
+                    {c.company && <span className="font-normal text-slate-500"> · {c.company.name}</span>}
+                  </span>
+                  <span className="text-sm text-slate-500">
+                    Last contact {c.last_activity_at ? daysAgoIn(new Date(c.last_activity_at), tz, now) : "never"}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
-}
-
-function formatDue(d: Date, now: Date) {
-  const sameDay = d.toDateString() === now.toDateString();
-  const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-  return sameDay ? `Today · ${time}` : `${d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} · ${time}`;
 }
 
 function TabLink({ href, active, label }: { href: string; active: boolean; label: string }) {

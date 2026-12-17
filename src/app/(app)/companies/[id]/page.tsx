@@ -6,6 +6,7 @@ import { ButtonLink, FormMessage, SubmitButton } from "@/components/ui-kit";
 import { selectClass } from "@/components/styles";
 import { PartyBadge } from "@/components/badges";
 import { PartyTypeForm } from "@/components/party-type-form";
+import { TRACKING_MESSAGES, TrackingSection } from "@/components/tracking/tracking-section";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { UUID, canEdit } from "@/lib/data";
 import { personName } from "@/lib/domain/records";
@@ -15,6 +16,7 @@ export const metadata = { title: "Company · Pipeline CRM" };
 
 const MESSAGES: Record<string, string> = {
   type: "Prospect / Customer updated.",
+  ...TRACKING_MESSAGES,
   created: "Company created.",
   saved: "Changes saved.",
   linked: "Contact linked.",
@@ -32,11 +34,11 @@ export default async function CompanyPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ ok?: string; error?: string; move?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; move?: string; log?: string; next?: string }>;
 }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const { ok, error, move } = await searchParams;
+  const { ok, error, move, log, next } = await searchParams;
   const user = (await getCurrentUser())!;
   const supabase = await createClient();
 
@@ -146,7 +148,7 @@ export default async function CompanyPage({
                     <li key={c.id} className="flex flex-wrap items-center gap-3 p-4" data-testid="company-contact">
                       <div className="min-w-0 flex-1 basis-60">
                         <p className="flex flex-wrap items-center gap-2">
-                          <Link href={`/contacts/${c.id}`} className="text-lg font-semibold text-slate-900 hover:underline">{personName(c)}</Link>
+                          <Link href={`/contacts/${c.id}`} className="inline-flex min-h-11 items-center text-lg font-semibold text-slate-900 hover:underline">{personName(c)}</Link>
                           {primary && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-sm font-semibold text-amber-900">
                               <Star className="size-3.5 fill-current" aria-hidden /> Primary
@@ -201,6 +203,16 @@ export default async function CompanyPage({
           </Card>
         </div>
       </div>
+
+      <TrackingSection
+        user={user}
+        companyId={company.id}
+        returnTo={`/companies/${company.id}`}
+        name={company.name}
+        editable={editable}
+        log={log}
+        next={next}
+      />
     </div>
   );
 }

@@ -27,6 +27,7 @@ The CRM holds personal and commercial data. These controls apply from the start 
 | S-23 | Errors shown to users never expose internal details or stack traces. |
 | S-24 | Exports are limited to managers and admins and are audited (F-062, F-090). |
 | S-25 | The duplicate check (F-013) looks across all contacts, including ones the user can't open, so two reps don't chase the same person. It only reveals the name, the Sales Contact and whether the user may open the record; it needs an exact email and returns at most 5 matches. Tested in pgTAP. |
+| S-27 | Timeline events are written only by database triggers and are readable only by people who can see the contact or company they're about. Who logged an activity can't be rewritten. |
 | S-26 | Only admins can change Prospect / Customer by hand (F-015). The database refuses anyone else, whatever the screen sends. |
 
 ## 4. Data protection

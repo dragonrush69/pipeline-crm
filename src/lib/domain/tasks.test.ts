@@ -30,3 +30,13 @@ describe("task groups", () => {
     expect(g.upcoming.map((t) => t.id)).toEqual(["soon", "late", "none"]);
   });
 });
+
+describe("task groups in the user's time zone", () => {
+  test("[F-051] today means today where the user is, not on the server", () => {
+    const now = new Date("2026-12-17T15:00:00Z"); // 10am in New York
+    const lateTonightNY = new Date("2026-12-18T03:00:00Z"); // 10pm NY, already the 18th in UTC
+    expect(taskGroup({ id: "x", status: "open", dueAt: lateTonightNY }, now, "America/New_York")).toBe("today");
+    expect(taskGroup({ id: "x", status: "open", dueAt: lateTonightNY }, now, "UTC")).toBe("upcoming");
+  });
+});
+

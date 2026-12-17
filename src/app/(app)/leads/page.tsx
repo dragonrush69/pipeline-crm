@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Snowflake } from "lucide-react";
 import { Empty, PageHeader } from "@/components/page";
 import { ButtonLink } from "@/components/ui-kit";
 import { buttonClass, inputClass, selectClass } from "@/components/styles";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { UUID, contactSearchFilter, getOptions, getSalesPeople } from "@/lib/data";
 import { personName, searchTerm } from "@/lib/domain/records";
-import { LEAD_STATUSES, LEAD_STATUS_LABEL, daysAgo, type LeadStatus } from "@/lib/domain/leads";
+import { LEAD_STATUSES, LEAD_STATUS_LABEL, type LeadStatus } from "@/lib/domain/leads";
+import { daysAgoIn, formatWhen } from "@/lib/domain/time";
+import { getTimeZone } from "@/lib/time-zone";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Leads · Pipeline CRM" };
@@ -24,9 +26,12 @@ interface Row {
   source: { label: string } | null;
   reason: { label: string } | null;
   owner: { full_name: string | null; email: string } | null;
+  last_activity_at: string | null;
+  going_cold: boolean;
+  next_task: { title: string; due_at: string | null } | null;
 }
 
-type Params = { status?: string; q?: string; source?: string; owner?: string };
+type Params = { status?: string; q?: string; source?: string; owner?: string; cold?: string };
 
 /** F-014: Prospect contacts at a lead stage, in tabs by status (D-024). */
 export default async function LeadsPage({ searchParams }: { searchParams: Promise<Params> }) {
@@ -36,6 +41,9 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const term = searchTerm(params.q);
   const source = params.source && UUID.test(params.source) ? params.source : "";
   const owner = params.owner && UUID.test(params.owner) ? params.owner : "";
+  const cold = params.cold === "1";
+  const tz = await getTimeZone();
+  const now = new Date();
   const supabase = await createClient();
 
   let query = supabase
@@ -43,7 +51,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     .select(
       "id, first_name, last_name, job_title, email, lead_status, created_at, lead_status_changed_at, " +
         "company:companies!contacts_company_id_fkey(id, name), source:option_values!contacts_source_id_fkey(label), " +
-        "reason:option_values!contacts_unqualified_reason_id_fkey(label), owner:profiles!contacts_owner_id_fkey(full_name, email)",
+        "reason:option_values!contacts_unqualified_reason_id_fkey(label), owner:profiles!contacts_owner_id_fkey(full_name, email), " +
+        "last_activity_at, going_cold, next_task(title, due_at)",
     )
     .not("lead_status", "is", null)
     .is("deleted_at", null)
@@ -60,10 +69,19 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   ]);
   const all = (data ?? []) as unknown as Row[];
   const counts = Object.fromEntries(LEAD_STATUSES.map((s) => [s, all.filter((r) => r.lead_status === s).length])) as Record<LeadStatus, number>;
-  const rows = all.filter((r) => r.lead_status === status);
-  const filtered = !!(term || source || owner);
-  const link = (s: LeadStatus) => `/leads?${new URLSearchParams({ status: s, ...(term && { q: term }), ...(source && { source }), ...(owner && { owner }) })}`;
-  const sinceLabel = status === "new" ? "Added" : LEAD_STATUS_LABEL[status];
+  // From the Summary: every lead going cold, whatever its status.
+  const allCold = cold && !params.status;
+  const inStatus = allCold ? all.filter((r) => r.lead_status !== "unqualified") : all.filter((r) => r.lead_status === status);
+  const coldCount = inStatus.filter((r) => r.going_cold).length;
+  const rows = cold ? inStatus.filter((r) => r.going_cold) : inStatus;
+  const filtered = !!(term || source || owner || cold);
+  const qs = (extra: Record<string, string>) => new URLSearchParams({ ...(term && { q: term }), ...(source && { source }), ...(owner && { owner }), ...extra });
+  const link = (s: LeadStatus) => `/leads?${qs({ status: s })}`;
+  const tracked = status !== "unqualified";
+  const lastContact = (r: Row) => (r.last_activity_at ? daysAgoIn(new Date(r.last_activity_at), tz, now) : "Never");
+  const nextStep = (r: Row) =>
+    r.next_task ? `${r.next_task.title}${r.next_task.due_at ? ` · ${formatWhen(new Date(r.next_task.due_at), tz, now, false)}` : ""}` : "None";
+  const overdue = (r: Row) => !!r.next_task?.due_at && new Date(r.next_task.due_at) < now;
 
   return (
     <div className="space-y-6">
@@ -78,20 +96,35 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           <Link
             key={s}
             href={link(s)}
-            aria-current={s === status ? "page" : undefined}
+            aria-current={s === status && !allCold ? "page" : undefined}
             className={cn(
               "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 font-semibold",
-              s === status ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50",
+              s === status && !allCold ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50",
             )}
           >
             {LEAD_STATUS_LABEL[s]}
-            <span className={cn("rounded-full px-2 text-sm", s === status ? "bg-white/20" : "bg-slate-100")} data-testid={`count-${s}`}>{counts[s]}</span>
+            <span className={cn("rounded-full px-2 text-sm", s === status && !allCold ? "bg-white/20" : "bg-slate-100")} data-testid={`count-${s}`}>{counts[s]}</span>
           </Link>
         ))}
       </nav>
 
+      {tracked && (
+        <Link
+          href={`/leads?${qs({ ...(allCold ? {} : { status }), ...(cold ? {} : { cold: "1" }) })}`}
+          aria-current={cold ? "true" : undefined}
+          className={cn(
+            "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 font-semibold",
+            cold ? "border-sky-700 bg-sky-700 text-white" : "border-sky-200 bg-sky-50 text-sky-900 hover:bg-sky-100",
+          )}
+          data-testid="cold-filter"
+        >
+          <Snowflake className="size-4" aria-hidden /> {allCold ? "Showing every lead going cold" : cold ? "Showing going cold only" : `Going cold (${coldCount})`}
+        </Link>
+      )}
+
       <form role="search" className="grid gap-3 md:grid-cols-[1fr_auto_auto_auto] md:items-end">
-        <input type="hidden" name="status" value={status} />
+        {!allCold && <input type="hidden" name="status" value={status} />}
+        {cold && <input type="hidden" name="cold" value="1" />}
         <div className="relative">
           <label htmlFor="q" className="sr-only">Search leads</label>
           <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-slate-500" aria-hidden />
@@ -135,9 +168,15 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                 <tr>
                   <th scope="col" className="px-5 py-3 font-semibold">Name</th>
                   <th scope="col" className="px-5 py-3 font-semibold">Company</th>
-                  <th scope="col" className="px-5 py-3 font-semibold">{status === "unqualified" ? "Reason" : "Source"}</th>
+                  {tracked ? (
+                    <>
+                      <th scope="col" className="px-5 py-3 font-semibold">Last contact</th>
+                      <th scope="col" className="px-5 py-3 font-semibold">Next step</th>
+                    </>
+                  ) : (
+                    <th scope="col" className="px-5 py-3 font-semibold">Reason</th>
+                  )}
                   <th scope="col" className="px-5 py-3 font-semibold">Sales Contact</th>
-                  <th scope="col" className="px-5 py-3 font-semibold">{sinceLabel}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -145,14 +184,23 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                   <tr key={r.id} className="hover:bg-slate-50" data-testid="lead-row">
                     <td className="px-5 py-2">
                       <Link href={`/contacts/${r.id}`} className="flex min-h-11 flex-col justify-center font-semibold text-slate-900 hover:underline">
-                        {personName(r)}
+                        <span className="flex flex-wrap items-center gap-2">
+                          {personName(r)}
+                          {tracked && r.going_cold && <ColdBadge />}
+                        </span>
                         {(r.job_title || r.email) && <span className="text-sm font-normal text-slate-500">{r.job_title ?? r.email}</span>}
                       </Link>
                     </td>
                     <td className="px-5 py-2 text-slate-700">{r.company?.name ?? "—"}</td>
-                    <td className="px-5 py-2 text-slate-700">{(status === "unqualified" ? r.reason?.label : r.source?.label) ?? "—"}</td>
+                    {tracked ? (
+                      <>
+                        <td className="px-5 py-2 text-slate-700">{lastContact(r)}</td>
+                        <td className={cn("px-5 py-2", r.next_task ? (overdue(r) ? "font-medium text-red-700" : "text-slate-700") : "text-slate-500 italic")}>{nextStep(r)}</td>
+                      </>
+                    ) : (
+                      <td className="px-5 py-2 text-slate-700">{r.reason?.label ?? "—"}</td>
+                    )}
                     <td className="px-5 py-2 text-slate-700">{r.owner?.full_name ?? r.owner?.email ?? "—"}</td>
-                    <td className="px-5 py-2 text-slate-700">{daysAgo(status === "new" ? r.created_at : (r.lead_status_changed_at ?? r.created_at))}</td>
                   </tr>
                 ))}
               </tbody>
@@ -162,13 +210,25 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
             {rows.map((r) => (
               <li key={r.id} data-testid="lead-card">
                 <Link href={`/contacts/${r.id}`} className="block rounded-2xl border border-slate-200 bg-white p-5 active:bg-slate-50">
-                  <p className="text-lg font-semibold text-slate-900">{personName(r)}</p>
-                  <p className="text-sm text-slate-600">{[r.job_title, r.company?.name].filter(Boolean).join(" · ") || "No company"}</p>
-                  <p className="mt-2 text-sm text-slate-500">
-                    {[status === "unqualified" ? r.reason?.label : r.source?.label, `${sinceLabel} ${daysAgo(status === "new" ? r.created_at : (r.lead_status_changed_at ?? r.created_at))}`]
-                      .filter(Boolean)
-                      .join(" · ")}
+                  <p className="flex flex-wrap items-center justify-between gap-2 text-lg font-semibold text-slate-900">
+                    {personName(r)}
+                    {tracked && r.going_cold && <ColdBadge />}
                   </p>
+                  <p className="text-sm text-slate-600">{[r.job_title, r.company?.name].filter(Boolean).join(" · ") || "No company"}</p>
+                  {tracked ? (
+                    <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
+                      <div>
+                        <dt className="text-slate-500">Last contact</dt>
+                        <dd className="font-medium text-slate-800">{lastContact(r)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-slate-500">Next step</dt>
+                        <dd className={cn("font-medium", r.next_task ? (overdue(r) ? "text-red-700" : "text-slate-800") : "text-slate-500 italic")}>{nextStep(r)}</dd>
+                      </div>
+                    </dl>
+                  ) : (
+                    <p className="mt-2 text-sm text-slate-500">{r.reason?.label ?? "No reason"}</p>
+                  )}
                 </Link>
               </li>
             ))}
@@ -176,5 +236,14 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         </>
       )}
     </div>
+  );
+}
+
+/** F-044. */
+function ColdBadge() {
+  return (
+    <span data-testid="cold-badge" className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-900">
+      <Snowflake className="size-3" aria-hidden /> Going cold
+    </span>
   );
 }

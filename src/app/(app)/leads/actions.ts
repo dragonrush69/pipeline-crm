@@ -71,7 +71,7 @@ export async function saveLead(_prev: FormState, formData: FormData): Promise<Fo
 
   revalidatePath("/leads");
   revalidatePath("/contacts");
-  redirect(`/contacts/${lead.id}?ok=lead`);
+  redirect(`/contacts/${lead.id}?ok=lead&next=lead#next-step`);
 }
 
 /** F-011: move a lead to another status. Unqualified needs a reason. */

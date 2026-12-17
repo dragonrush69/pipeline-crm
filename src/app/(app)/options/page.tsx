@@ -5,7 +5,7 @@ import { FormMessage, SubmitButton } from "@/components/ui-kit";
 import { inputClass, buttonClass, selectClass } from "@/components/styles";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
-import { addOption, cancelInvitation, inviteSalesPerson, moveOption, renameOption, setOptionActive, setUserActive } from "./actions";
+import { addOption, cancelInvitation, setGoingColdDays, inviteSalesPerson, moveOption, renameOption, setOptionActive, setUserActive } from "./actions";
 
 export const metadata = { title: "Miscellaneous options · Pipeline CRM" };
 
@@ -24,11 +24,12 @@ export default async function OptionsPage({ searchParams }: { searchParams: Prom
   const { ok, error } = await searchParams;
   const supabase = await createClient();
 
-  const [options, people, invites, teams] = await Promise.all([
+  const [options, people, invites, teams, setting] = await Promise.all([
     supabase.from("option_values").select("id, list_key, label, position, is_active").order("position"),
     supabase.from("profiles").select("id, full_name, email, role, is_active, team:teams(name)").in("role", ["rep", "manager"]).order("full_name"),
     supabase.from("invitations").select("id, full_name, email, role, team:teams(name)").is("accepted_at", null).in("role", ["rep", "manager"]).order("created_at"),
     supabase.from("teams").select("id, name").order("name"),
+    supabase.from("app_settings").select("value").eq("key", "going_cold_days").maybeSingle(),
   ]);
 
   return (
@@ -38,7 +39,7 @@ export default async function OptionsPage({ searchParams }: { searchParams: Prom
       <FormMessage message={error} />
 
       <nav aria-label="Sections" className="flex flex-wrap gap-2">
-        {[...LISTS.map((l) => ({ href: `#${l.key}`, label: l.title })), { href: "#sales-people", label: "Sales people" }].map((l) => (
+        {[...LISTS.map((l) => ({ href: `#${l.key}`, label: l.title })), { href: "#going-cold", label: "Going cold" }, { href: "#sales-people", label: "Sales people" }].map((l) => (
           <a key={l.href} href={l.href} className="inline-flex min-h-11 items-center rounded-full border border-slate-200 bg-white px-4 font-semibold text-slate-700 hover:bg-slate-50">
             {l.label}
           </a>
@@ -101,6 +102,21 @@ export default async function OptionsPage({ searchParams }: { searchParams: Prom
           </div>
         );
       })}
+
+      <div id="going-cold" className="scroll-mt-24">
+        <Card title="Going cold">
+          <p className="-mt-2 mb-4 text-slate-500">
+            A lead is going cold when it has no next step due within this many days, or nothing has been logged for this long.
+          </p>
+          <form action={setGoingColdDays} className="flex flex-wrap items-end gap-2">
+            <div className="w-40">
+              <label htmlFor="going-cold-days" className="mb-1.5 block text-sm font-semibold text-slate-700">Days</label>
+              <input id="going-cold-days" name="days" type="number" inputMode="numeric" min={1} max={90} defaultValue={setting.data?.value ?? 14} className={inputClass} />
+            </div>
+            <SubmitButton>Save</SubmitButton>
+          </form>
+        </Card>
+      </div>
 
       <div id="sales-people" className="scroll-mt-24">
         <Card title="Sales people">

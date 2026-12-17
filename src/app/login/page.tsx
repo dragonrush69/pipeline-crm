@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { signInForTesting, signInWithGoogle } from "./actions";
+import { TimeZoneSync } from "@/components/time-zone-sync";
 
 const MESSAGES: Record<string, string> = {
   access: "Access not granted. Ask your administrator for an invitation.",
@@ -20,6 +21,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-slate-100 p-4">
+      <TimeZoneSync />
       <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
         <div className="mb-8 flex items-center gap-3">
           <span className="flex size-12 items-center justify-center rounded-2xl bg-slate-900 text-amber-400">

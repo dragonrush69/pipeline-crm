@@ -31,6 +31,8 @@ Each decision has an ID so later changes can reference it. To change one, add a 
 | D-024 | 2026-12-17 | **Leads are merged into contacts.** A lead is a Prospect contact at an early stage (New, Contacted, Qualified, Unqualified). The Leads screen lists them. No records are copied on conversion. The unused `leads` table will be retired. | Agreed |
 | D-025 | 2026-12-17 | **Steps within a qualified lead are tracked as stage checklists on its deal** ("sales steps"), set up by admins. Ticking a step records who and when; steps can have due dates and become tasks. | Agreed |
 | D-026 | 2026-12-17 | **Defaults accepted for**: lead sources and unqualified/loss reasons as admin-managed lists; "Going cold" after 14 days (admin setting); lead statuses fixed for now. | Agreed |
+| D-027 | 2026-12-17 | **Activities belong to the record they're about** (its Sales Contact), not to whoever logged them, so the whole team handling a record sees its history. Who logged it is kept separately. Reassigning a record (F-022) must move its activities too. | Agreed |
+| D-028 | 2026-12-17 | **Times are entered and shown in each user's own time zone**, which their browser reports; US Eastern if unknown. | Agreed |
 
 ## Traceability: how you see the impact of a change
 

@@ -105,3 +105,15 @@ export async function setUserActive(formData: FormData) {
   const who = data.full_name ?? data.email;
   back({ ok: active ? `${who} can sign in again.` : `${who} is deactivated and can no longer sign in.` }, "sales-people");
 }
+
+/** F-075: how many days before a lead is Going cold. */
+export async function setGoingColdDays(formData: FormData) {
+  const supabase = await adminClient();
+  const days = Number(formData.get("days"));
+  if (!Number.isInteger(days) || days < 1 || days > 90) back({ error: "Enter a whole number of days from 1 to 90." }, "going-cold");
+  const { error } = await supabase.from("app_settings").update({ value: days }).eq("key", "going_cold_days").select("key").single();
+  if (error) back({ error: friendlyError(error.message, error.code) }, "going-cold");
+  revalidatePath("/leads");
+  revalidatePath("/");
+  back({ ok: `Leads now go cold after ${days} ${days === 1 ? "day" : "days"}.` }, "going-cold");
+}
