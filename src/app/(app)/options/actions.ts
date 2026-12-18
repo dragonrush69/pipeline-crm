@@ -11,7 +11,7 @@ async function adminClient() {
 
 function back(params: Record<string, string>, anchor: string): never {
   revalidatePath("/options");
-  redirect(`/options?${new URLSearchParams(params)}#${anchor}`);
+  redirect(`/options?${new URLSearchParams({ section: anchor, ...params })}`); // back to the section it came from
 }
 
 async function _addOption(formData: FormData) {

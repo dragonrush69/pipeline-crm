@@ -154,17 +154,23 @@ test("[F-032] a deal can be dragged to another stage", async ({ page }, info) =>
   await newCompany(page, info, company);
   await newDeal(page, info, name);
   await page.goto("/deals");
+  await loaded(page);
 
   const handle = page.getByRole("button", { name: `Drag "${name}"` });
+  await expect(handle).toBeVisible();
   const target = page.getByRole("region", { name: "Negotiation column" });
-  await handle.scrollIntoViewIfNeeded();
+  // Start mid-screen: near an edge the page scrolls while dragging.
+  await handle.evaluate((el) => el.scrollIntoView({ block: "center", inline: "center" }));
   const from = (await handle.boundingBox())!;
-  const to = (await target.boundingBox())!;
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
   await page.mouse.move(from.x + 40, from.y + 20, { steps: 5 });
-  // Columns run the full height of the board, so drop level with where the card started.
-  await page.mouse.move(to.x + to.width / 2, from.y + from.height / 2, { steps: 15 });
+  // The page can still scroll while dragging, so re-measure the column and keep the pointer inside it.
+  for (let i = 0; i < 4; i++) {
+    const to = (await target.boundingBox())!;
+    const y = Math.min(Math.max(from.y + from.height / 2, to.y + 40), to.y + to.height - 40);
+    await page.mouse.move(to.x + to.width / 2, y, { steps: 10 });
+  }
   await page.mouse.up();
   await expect(page.getByTestId("board-message")).toContainText("Moved to Negotiation.");
   await expect(target.getByTestId("deal-card").filter({ hasText: name })).toBeVisible();

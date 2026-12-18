@@ -102,7 +102,7 @@ export function Board(props: { stages: BoardStage[]; deals: BoardDeal[]; lossRea
                 {inStage.map((d) => (
                   <DealCard key={d.id} deal={d} stage={s} today={props.today} showOwner={props.showOwner} faded={dragging === d.id} onMove={() => setDialog({ dealId: d.id })} />
                 ))}
-                {inStage.length === 0 && <li className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-sm text-slate-500">No deals</li>}
+                {inStage.length === 0 && <li className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-sm text-slate-600">No deals</li>}
               </ul>
             </Column>
           );

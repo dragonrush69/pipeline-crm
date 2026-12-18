@@ -116,9 +116,22 @@ test("[F-070] only admins can open Miscellaneous options", async ({ page }) => {
   await expect(page).toHaveURL(/\/$/);
 });
 
-test("[F-070] an admin adds and retires a company size", async ({ page }, info) => {
+test("[F-070] Miscellaneous options is a menu that opens one section at a time", async ({ page }, info) => {
   await signInAs(page, "admin");
   await page.goto("/options");
+  const menu = page.getByRole("navigation", { name: "Options" });
+  await expect(menu.getByTestId("options-menu-item")).toHaveCount(7);
+  await expect(page.getByRole("region", { name: "Company size" })).toHaveCount(0);
+  await press(page, menu.getByRole("link", { name: /Going cold/ }), info);
+  await expect(page.getByRole("heading", { name: "Going cold", level: 1 })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Sales people" })).toHaveCount(0);
+  await press(page, page.getByRole("link", { name: /Miscellaneous options/ }).last(), info);
+  await expect(menu).toBeVisible();
+});
+
+test("[F-070] an admin adds and retires a company size", async ({ page }, info) => {
+  await signInAs(page, "admin");
+  await page.goto("/options?section=company_size");
   const sizes = page.getByRole("region", { name: "Company size" });
   const label = unique("Size");
   await sizes.getByLabel("New option").fill(label);
@@ -136,7 +149,7 @@ test("[F-070] an admin adds and retires a company size", async ({ page }, info) 
 
 test("[F-071] an admin adds a sales person, who shows as invited", async ({ page }, info) => {
   await signInAs(page, "admin");
-  await page.goto("/options");
+  await page.goto("/options?section=sales-people");
   const email = `${unique("new").replace(" ", "")}@example.test`;
   await page.getByLabel("Full name").fill("Jordan Newhire");
   await page.getByLabel("Google email").fill(email);
